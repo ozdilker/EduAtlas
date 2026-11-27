@@ -1,7 +1,12 @@
 import { EduAtlasLogo } from "../brand/eduatlas-logo";
 import { Container } from "../components/container";
 import { cn } from "../lib/cn";
-import { getFooterSections, getSocialPlaceholders, isNavItemActive } from "./navigation";
+import {
+  getFooterSections,
+  getSocialPlaceholders,
+  isInstitutionProfilePath,
+  isNavItemActive,
+} from "./navigation";
 
 export type SiteFooterContact = Readonly<{
   email: string;
@@ -25,10 +30,15 @@ export function SiteFooter({
   className,
   contact,
 }: SiteFooterProps) {
-  const sections = getFooterSections();
+  const hideSiteContact = isInstitutionProfilePath(currentPath);
+  const sections = getFooterSections().map((section) =>
+    hideSiteContact
+      ? { ...section, links: section.links.filter((link) => link.id !== "contact") }
+      : section,
+  );
   const socialLinks = getSocialPlaceholders();
   const year = new Date().getFullYear();
-  const phoneHref = contact?.phone?.replace(/[^\d+]/g, "");
+  const phoneHref = hideSiteContact ? "" : contact?.phone?.replace(/[^\d+]/g, "");
 
   return (
     <footer className={cn("ea-footer", className)}>

@@ -10,6 +10,7 @@ import {
   getPrimaryNavItems,
   getPriorityCategoryLinks,
   getPriorityCityLinks,
+  isInstitutionProfilePath,
   isNavItemActive,
 } from "./navigation";
 
@@ -47,7 +48,10 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const mobileNavId = useId();
-  const navItems = getPrimaryNavItems();
+  const hideSiteContact = isInstitutionProfilePath(currentPath);
+  const navItems = getPrimaryNavItems().filter(
+    (item) => item.id !== "contact" || !hideSiteContact,
+  );
   const cityLinks = getPriorityCityLinks().slice(0, 4);
   const categoryLinks = getPriorityCategoryLinks().slice(0, 4);
   const isSignedIn = Boolean(authAccount);

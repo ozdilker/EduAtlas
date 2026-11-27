@@ -138,6 +138,19 @@ export function getSocialPlaceholders(): SocialLink[] {
 }
 
 /**
+ * Institution profile detail (`/institutions/[slug]`), not the institutions index.
+ * Site-wide contact links are hidden here so visitors do not treat the
+ * organization phone as the institution's number.
+ */
+export function isInstitutionProfilePath(pathname?: string): boolean {
+  if (!pathname) {
+    return false;
+  }
+
+  return /^\/institutions\/[^/]+\/?$/.test(pathname);
+}
+
+/**
  * Whether a nav href should show as the current page.
  */
 export function isNavItemActive(href: string, currentPath?: string): boolean {

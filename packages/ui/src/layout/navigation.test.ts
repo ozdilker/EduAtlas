@@ -5,6 +5,7 @@ import {
   getPriorityCategoryLinks,
   getPriorityCityLinks,
   getSocialPlaceholders,
+  isInstitutionProfilePath,
   isNavItemActive,
 } from "./navigation";
 
@@ -39,6 +40,15 @@ describe("layout navigation", () => {
       "legal",
     ]);
     expect(sections.flatMap((section) => section.links).length).toBeGreaterThan(10);
+  });
+
+  it("detects institution profile paths and not the institutions index", () => {
+    expect(isInstitutionProfilePath("/institutions/ornek-kolej")).toBe(true);
+    expect(isInstitutionProfilePath("/institutions/ornek-kolej/")).toBe(true);
+    expect(isInstitutionProfilePath("/institutions")).toBe(false);
+    expect(isInstitutionProfilePath("/institutions/")).toBe(false);
+    expect(isInstitutionProfilePath("/contact")).toBe(false);
+    expect(isInstitutionProfilePath(undefined)).toBe(false);
   });
 
   it("marks current nav items from the pathname", () => {
