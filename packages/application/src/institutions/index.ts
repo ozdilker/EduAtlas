@@ -41,6 +41,7 @@ export type {
   InstitutionListOptions,
   InstitutionPublishedBrowsePage,
   InstitutionRepository,
+  InstitutionUpdateOptions,
 } from "./institution-repository";
 export {
   type CreateInstitutionSearchQueryInput,

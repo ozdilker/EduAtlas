@@ -3,6 +3,7 @@ import type {
   InstitutionAdminListPageInput,
   InstitutionListOptions,
   InstitutionRepository,
+  InstitutionUpdateOptions,
   InstitutionSearchQuery,
   InstitutionSearchRepository,
 } from "@eduatlas/application";
@@ -209,7 +210,11 @@ export function createFallbackInstitutionDataAccess(
       }
       return Object.freeze(saved);
     }),
-    update: wrapWrite("update", (repo, institution: Institution) => repo.update(institution)),
+    update: wrapWrite(
+      "update",
+      (repo, institution: Institution, options?: InstitutionUpdateOptions) =>
+        repo.update(institution, options),
+    ),
     delete: wrapWrite("delete", (repo, id: InstitutionId) => repo.delete(id)),
     search: wrapRead("search", (repo, query: InstitutionSearchQuery) => repo.search(query)),
     findByContactEmail: wrapRead(

@@ -11,6 +11,11 @@ import {
   InstitutionNotFoundError,
   InstitutionProfileValidationError,
 } from "../institutions/errors";
+import {
+  normalizeContactEmail,
+  normalizeContactPhone,
+  type InstitutionContactWrite,
+} from "../contact-access/institution-contact-write";
 import type { InstitutionRepository } from "../institutions/institution-repository";
 import { withRecalculatedInstitutionQuality } from "../institution-quality/with-recalculated-institution-quality";
 import { emitProfileUpdated } from "../notifications/emit-notification-events";
@@ -120,7 +125,33 @@ export async function updateInstitutionProfile(
 
   next = withRecalculatedInstitutionQuality(next, update.updatedAt);
 
-  const saved = await deps.institutionRepository.update(next);
+  const contactWrite: InstitutionContactWrite = {};
+  assignChangedContactField(
+    contactWrite,
+    "phone",
+    input,
+    existing.contact.phone,
+    normalizeContactPhone,
+    update.phone,
+  );
+  assignChangedContactField(
+    contactWrite,
+    "email",
+    input,
+    existing.contact.email,
+    normalizeContactEmail,
+    update.email,
+  );
+  assignChangedContactField(
+    contactWrite,
+    "whatsappNumber",
+    input,
+    existing.contact.whatsappNumber,
+    normalizeContactPhone,
+    update.whatsappNumber,
+  );
+
+  const saved = await deps.institutionRepository.update(next, { contactWrite });
 
   if (deps.notificationService && input.updatedBy.trim()) {
     try {
@@ -172,4 +203,22 @@ export async function getOwnerInstitutionProfile(
   }
 
   return institution;
+}
+
+function assignChangedContactField(
+  write: {
+    phone?: string | null;
+    email?: string | null;
+    whatsappNumber?: string | null;
+  },
+  key: "phone" | "email" | "whatsappNumber",
+  input: UpdateInstitutionProfileInput,
+  current: string | undefined,
+  normalize: (value: string | null | undefined) => string | undefined,
+  validated: string | undefined,
+): void {
+  if (!(key in input)) return;
+  const next = normalize(validated);
+  if (next === normalize(current)) return;
+  write[key] = next ?? null;
 }

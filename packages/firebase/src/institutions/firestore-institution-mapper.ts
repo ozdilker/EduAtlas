@@ -154,9 +154,11 @@ export class FirestoreInstitutionMapper {
     if (institution.location.geohash) {
       document.geohash = institution.location.geohash;
     }
-    // Phone / WhatsApp live in `institution_private_contacts` only.
-    // contactEmail remains on the institution doc for Admin dedupe/enrichment lookups;
-    // public profile HTML/JSON-LD still omit email unless contact-unlock is granted.
+    // New phone / WhatsApp values are stored only in `institution_private_contacts`.
+    // The repository copies existing legacy contactPhone and whatsappNumber forward
+    // until migration; this mapper does not write a new public phone or WhatsApp.
+    // contactEmail remains on the institution doc for Admin dedupe/enrichment lookups.
+    // Public profile HTML/JSON-LD still omit email unless contact-unlock is granted.
     if (institution.contact.email) {
       document.contactEmail = institution.contact.email.trim().toLowerCase();
     }

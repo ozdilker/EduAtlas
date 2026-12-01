@@ -59,6 +59,17 @@ function parseFaqsFromForm(formData: FormData): CreateInstitutionFaqItemInput[] 
   return faqs;
 }
 
+function submittedContactField(
+  formData: FormData,
+  key: "phone" | "email" | "whatsappNumber",
+): { phone?: string; email?: string; whatsappNumber?: string } {
+  if (!formData.has(key)) return {};
+  const value = String(formData.get(key) ?? "");
+  if (key === "phone") return { phone: value };
+  if (key === "email") return { email: value };
+  return { whatsappNumber: value };
+}
+
 function parseHighlightsFromForm(formData: FormData): CreateInstitutionHighlightItemInput[] {
   const highlights: CreateInstitutionHighlightItemInput[] = [];
   for (let index = 0; ; index += 1) {
@@ -102,9 +113,9 @@ export async function updateOwnerInstitutionProfileAction(
         institutionId,
         shortDescription: String(formData.get("shortDescription") ?? ""),
         longDescription: String(formData.get("longDescription") ?? ""),
-        phone: String(formData.get("phone") ?? ""),
-        email: String(formData.get("email") ?? ""),
-        whatsappNumber: String(formData.get("whatsappNumber") ?? ""),
+        ...submittedContactField(formData, "phone"),
+        ...submittedContactField(formData, "email"),
+        ...submittedContactField(formData, "whatsappNumber"),
         address: String(formData.get("address") ?? ""),
         googleMapsUrl: String(formData.get("googleMapsUrl") ?? ""),
         websiteUrl: String(formData.get("websiteUrl") ?? ""),

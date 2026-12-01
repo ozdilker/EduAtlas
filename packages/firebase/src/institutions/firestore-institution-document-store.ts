@@ -643,6 +643,10 @@ export class FirestoreInstitutionDocumentStore implements InstitutionDocumentSto
     }));
   }
 
+  invalidateReadCaches(): void {
+    this.invalidateListAllCache();
+  }
+
   private invalidateListAllCache(): void {
     this.listAllCache = undefined;
     this.typeListCache.clear();

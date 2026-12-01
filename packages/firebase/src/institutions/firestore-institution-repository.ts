@@ -23,8 +23,13 @@ import {
 } from "@eduatlas/application/institutions";
 import {
   createInstitutionPrivateContact,
+  hasAnyContactChannel,
+  hasInstitutionContactWrite,
   resolveInstitutionContactSource,
+  type InstitutionContactChannels,
+  type InstitutionContactWrite,
   type InstitutionPrivateContactRepository,
+  type InstitutionUpdateOptions,
 } from "@eduatlas/application";
 import {
   createInstitution,
@@ -37,6 +42,19 @@ import {
   pickInstitutionSearchProbeToken,
 } from "@eduatlas/domain";
 import type { Firestore } from "firebase-admin/firestore";
+import { countFirestoreWrite } from "../monitoring/firestore-counter";
+import {
+  INSTITUTIONS_COLLECTION,
+  type FirestoreInstitutionDocument,
+} from "./firestore-institution-document";
+import {
+  applyPublicContactFields,
+  contactWriteFromInstitution,
+  readStoredContactChannels,
+  resolveContactWrite,
+  type PrivateContactDocument,
+} from "./institution-contact-documents";
+import { INSTITUTION_PRIVATE_CONTACTS_COLLECTION } from "./firestore-institution-private-contact-repository";
 import {
   decodeAdminInstitutionListCursor,
   encodeAdminInstitutionListCursor,
@@ -79,8 +97,10 @@ export class FirestoreInstitutionRepository
 {
   private readonly store: InstitutionDocumentStore;
   private readonly privateContacts: InstitutionPrivateContactRepository | null;
+  private readonly db: Firestore | null;
 
   constructor(options: FirestoreInstitutionRepositoryOptions) {
+    this.db = options.firestore ?? null;
     if (options.store) {
       this.store = options.store;
     } else if (options.firestore) {
@@ -431,17 +451,14 @@ export class FirestoreInstitutionRepository
 
   async save(institution: Institution): Promise<Institution> {
     const id = FirestoreInstitutionMapper.institutionDocId(institution);
-    // Import / create path: no pre-read exists/slug checks (saves Firestore quota).
-    // Duplicate detection relies on create() ALREADY_EXISTS + in-file validation.
     try {
-      await this.store.create(id, FirestoreInstitutionMapper.toFirestore(institution));
+      await this.createInstitutionDocuments(institution);
     } catch (error) {
-      if (error instanceof Error && error.message.startsWith("INSTITUTION_DOC_EXISTS:")) {
+      if (isDuplicateWriteError(error)) {
         throw new DuplicateInstitutionError({ id: institution.id, slug: institution.slug });
       }
       throw error;
     }
-    await this.persistPrivateContact(institution);
     return institution;
   }
 
@@ -453,20 +470,38 @@ export class FirestoreInstitutionRepository
       return Object.freeze([]);
     }
 
+    if (this.db) {
+      try {
+        await this.createInstitutionDocumentBatch(institutions);
+        return Object.freeze([...institutions]);
+      } catch (error) {
+        if (!isDuplicateWriteError(error)) throw error;
+        const saved: Institution[] = [];
+        for (const institution of institutions) {
+          try {
+            saved.push(await this.save(institution));
+          } catch (itemError) {
+            if (!(itemError instanceof DuplicateInstitutionError)) throw itemError;
+          }
+        }
+        return Object.freeze(saved);
+      }
+    }
+
     const entries = institutions.map((institution) => ({
       id: FirestoreInstitutionMapper.institutionDocId(institution),
-      data: FirestoreInstitutionMapper.toFirestore(institution),
+      data: this.buildCreateDocuments(institution).publicDocument,
     }));
 
     if (this.store.createMany) {
       try {
         await this.store.createMany(entries);
         for (const institution of institutions) {
-          await this.persistPrivateContact(institution);
+          await this.writePrivateContactFallback(institution);
         }
         return Object.freeze([...institutions]);
       } catch (error) {
-        if (error instanceof Error && error.message.startsWith("INSTITUTION_DOC_EXISTS:")) {
+        if (isDuplicateWriteError(error)) {
           // Fall back to per-item so one duplicate does not fail the whole chunk.
           const saved: Institution[] = [];
           for (const institution of institutions) {
@@ -491,7 +526,10 @@ export class FirestoreInstitutionRepository
     return Object.freeze(saved);
   }
 
-  async update(institution: Institution): Promise<Institution> {
+  async update(
+    institution: Institution,
+    options?: InstitutionUpdateOptions,
+  ): Promise<Institution> {
     const id = FirestoreInstitutionMapper.institutionDocId(institution);
     const existing = await this.store.getById(id);
 
@@ -504,15 +542,21 @@ export class FirestoreInstitutionRepository
       throw new DuplicateInstitutionError({ slug: institution.slug });
     }
 
-    await this.store.replace(
-      id,
-      FirestoreInstitutionMapper.toFirestore(institution, {
-        leadCounters: institution.leadCounters ?? existing.data.leadCounters,
-        googleBusiness: institution.googleBusiness ?? googleBusinessFromDocument(existing.data),
-      }),
-    );
-    await this.persistPrivateContact(institution);
-    return institution;
+    const contactWrite = hasInstitutionContactWrite(options?.contactWrite)
+      ? options?.contactWrite
+      : undefined;
+    const written = await this.replaceInstitutionDocuments(id, institution, existing.data, contactWrite);
+    if (!written.contact) return institution;
+    return Object.freeze({
+      ...institution,
+      contact: {
+        ...(written.contact.phone ? { phone: written.contact.phone } : {}),
+        ...(written.contact.email ? { email: written.contact.email } : {}),
+        ...(written.contact.whatsappNumber
+          ? { whatsappNumber: written.contact.whatsappNumber }
+          : {}),
+      },
+    });
   }
 
   /**
@@ -579,7 +623,8 @@ export class FirestoreInstitutionRepository
       googleBusiness: institution.googleBusiness,
     });
 
-    await this.store.replace(key, FirestoreInstitutionMapper.toFirestore(deleted));
+    const mapped = FirestoreInstitutionMapper.toFirestore(deleted);
+    await this.store.replace(key, applyPublicContactFields(mapped, existing.data, undefined));
   }
 
   /**
@@ -690,18 +735,219 @@ export class FirestoreInstitutionRepository
     });
   }
 
-  private async persistPrivateContact(institution: Institution): Promise<void> {
-    if (!this.privateContacts) return;
+  private buildCreateDocuments(institution: Institution): {
+    publicDocument: ReturnType<typeof FirestoreInstitutionMapper.toFirestore>;
+    privateDocument: PrivateContactDocument | null;
+  } {
+    const contactWrite = contactWriteFromInstitution(institution);
+    const updatedAt = new Date().toISOString();
+    const resolved = hasInstitutionContactWrite(contactWrite)
+      ? resolveContactWrite({
+          legacy: {},
+          privateExists: false,
+          privateData: undefined,
+          contactWrite,
+          updatedAt,
+        })
+      : null;
+    return {
+      publicDocument: applyPublicContactFields(
+        FirestoreInstitutionMapper.toFirestore(institution),
+        null,
+        resolved ? contactWrite : undefined,
+        resolved?.contact,
+      ),
+      privateDocument: resolved && hasAnyContactChannel(resolved.contact) ? resolved.privateDocument : null,
+    };
+  }
+
+  private async createInstitutionDocuments(institution: Institution): Promise<void> {
+    const id = FirestoreInstitutionMapper.institutionDocId(institution);
+    const documents = this.buildCreateDocuments(institution);
+    if (this.db) {
+      await this.db.runTransaction(async (transaction) => {
+        const institutionRef = this.db!.collection(INSTITUTIONS_COLLECTION).doc(id);
+        const existing = await transaction.get(institutionRef);
+        if (existing.exists) {
+          throw new Error(`INSTITUTION_DOC_EXISTS:${id}`);
+        }
+        transaction.create(institutionRef, documents.publicDocument);
+        if (documents.privateDocument) {
+          transaction.set(
+            this.db!.collection(INSTITUTION_PRIVATE_CONTACTS_COLLECTION).doc(id),
+            documents.privateDocument,
+          );
+        }
+      });
+      countFirestoreWrite();
+      this.invalidateStoreCaches();
+      return;
+    }
+
+    await this.store.create(id, documents.publicDocument);
+    try {
+      await this.writePrivateDocumentFallback(id, documents.privateDocument);
+    } catch (error) {
+      await this.store.delete(id);
+      throw error;
+    }
+  }
+
+  private async createInstitutionDocumentBatch(institutions: readonly Institution[]): Promise<void> {
+    const chunkSize = 200;
+    for (let index = 0; index < institutions.length; index += chunkSize) {
+      const chunk = institutions.slice(index, index + chunkSize);
+      const batch = this.db!.batch();
+      for (const institution of chunk) {
+        const id = FirestoreInstitutionMapper.institutionDocId(institution);
+        const documents = this.buildCreateDocuments(institution);
+        batch.create(this.db!.collection(INSTITUTIONS_COLLECTION).doc(id), documents.publicDocument);
+        if (documents.privateDocument) {
+          batch.set(
+            this.db!.collection(INSTITUTION_PRIVATE_CONTACTS_COLLECTION).doc(id),
+            documents.privateDocument,
+          );
+        }
+      }
+      countFirestoreWrite();
+      await batch.commit();
+    }
+    this.invalidateStoreCaches();
+  }
+
+  private async replaceInstitutionDocuments(
+    id: string,
+    institution: Institution,
+    existing: FirestoreInstitutionDocument,
+    contactWrite: InstitutionContactWrite | undefined,
+  ): Promise<{ contact?: InstitutionContactChannels }> {
+    const mapperOptions = {
+      leadCounters: institution.leadCounters ?? existing.leadCounters,
+      googleBusiness: institution.googleBusiness ?? googleBusinessFromDocument(existing),
+    };
+    if (this.db) {
+      const written = await this.db.runTransaction(async (transaction) => {
+        const institutionRef = this.db!.collection(INSTITUTIONS_COLLECTION).doc(id);
+        const privateRef = this.db!.collection(INSTITUTION_PRIVATE_CONTACTS_COLLECTION).doc(id);
+        const institutionSnap = await transaction.get(institutionRef);
+        if (!institutionSnap.exists) {
+          throw new InstitutionNotFoundError({ id: institution.id });
+        }
+        const stored = FirestoreInstitutionMapper.parseDocument(institutionSnap.data());
+        const base = FirestoreInstitutionMapper.toFirestore(institution, {
+          leadCounters: institution.leadCounters ?? stored.leadCounters,
+          googleBusiness: institution.googleBusiness ?? googleBusinessFromDocument(stored),
+        });
+        const privateSnap = contactWrite ? await transaction.get(privateRef) : null;
+        const resolved = contactWrite
+          ? resolveContactWrite({
+              legacy: readStoredContactChannels(storedAsRecord(stored), "institution"),
+              privateExists: privateSnap?.exists === true,
+              privateData: privateSnap?.data() as Record<string, unknown> | undefined,
+              contactWrite,
+              updatedAt: new Date().toISOString(),
+            })
+          : null;
+        const publicDocument = applyPublicContactFields(
+          base,
+          stored,
+          contactWrite,
+          resolved?.contact,
+        );
+        transaction.set(institutionRef, publicDocument);
+        if (resolved) transaction.set(privateRef, resolved.privateDocument);
+        return resolved?.contact;
+      });
+      countFirestoreWrite();
+      this.invalidateStoreCaches();
+      return { contact: written };
+    }
+
+    if (contactWrite && !this.privateContacts) {
+      throw new Error("Institution contact write requires a private contact repository.");
+    }
+    const base = FirestoreInstitutionMapper.toFirestore(institution, mapperOptions);
+    let resolvedContact: InstitutionContactChannels | undefined;
+    let privateDocument: PrivateContactDocument | null = null;
+    if (contactWrite && this.privateContacts) {
+      const current = await this.privateContacts.getByInstitutionId(id);
+      const resolved = resolveContactWrite({
+        legacy: readStoredContactChannels(storedAsRecord(existing), "institution"),
+        privateExists: current != null,
+        privateData: current
+          ? {
+              phone: current.phone,
+              email: current.email,
+              whatsappNumber: current.whatsappNumber,
+              updatedAt: current.updatedAt,
+            }
+          : undefined,
+        contactWrite,
+        updatedAt: new Date().toISOString(),
+      });
+      resolvedContact = resolved.contact;
+      privateDocument = resolved.privateDocument;
+    }
+    const publicDocument = applyPublicContactFields(base, existing, contactWrite, resolvedContact);
+    await this.store.replace(id, publicDocument);
+    if (privateDocument) {
+      try {
+        await this.writePrivateDocumentFallback(id, privateDocument);
+      } catch (error) {
+        await this.store.replace(id, existing);
+        throw error;
+      }
+    }
+    return { contact: resolvedContact };
+  }
+
+  private async writePrivateContactFallback(institution: Institution): Promise<void> {
+    const documents = this.buildCreateDocuments(institution);
+    await this.writePrivateDocumentFallback(
+      FirestoreInstitutionMapper.institutionDocId(institution),
+      documents.privateDocument,
+    );
+  }
+
+  private async writePrivateDocumentFallback(
+    id: string,
+    document: PrivateContactDocument | null,
+  ): Promise<void> {
+    if (!document || !this.privateContacts) return;
     await this.privateContacts.upsert(
       createInstitutionPrivateContact({
-        institutionId: institutionIdAsString(institution.id),
-        phone: institution.contact.phone ?? null,
-        email: institution.contact.email ?? null,
-        whatsappNumber: institution.contact.whatsappNumber ?? null,
-        updatedAt: new Date().toISOString(),
+        institutionId: id,
+        phone: document.phone ?? null,
+        email: document.email ?? null,
+        whatsappNumber: document.whatsappNumber ?? null,
+        updatedAt: document.updatedAt,
       }),
     );
   }
+
+  private invalidateStoreCaches(): void {
+    if (this.store instanceof FirestoreInstitutionDocumentStore) {
+      this.store.invalidateReadCaches();
+    }
+  }
+}
+
+function storedAsRecord(document: FirestoreInstitutionDocument): Record<string, unknown> {
+  return {
+    contactPhone: document.contactPhone,
+    contactEmail: document.contactEmail,
+    whatsappNumber: document.whatsappNumber,
+  };
+}
+
+function isDuplicateWriteError(error: unknown): boolean {
+  if (error instanceof Error && error.message.startsWith("INSTITUTION_DOC_EXISTS:")) {
+    return true;
+  }
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? Number((error as { code?: unknown }).code) : NaN;
+  const message = error instanceof Error ? error.message : String(error);
+  return code === 6 || /ALREADY_EXISTS|already exists/i.test(message);
 }
 
 function toPublishedBrowseFilters(query: InstitutionSearchQuery): {

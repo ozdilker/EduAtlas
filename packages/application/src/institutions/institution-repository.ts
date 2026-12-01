@@ -1,3 +1,4 @@
+import type { InstitutionContactWrite } from "../contact-access/institution-contact-write";
 import type { Institution, InstitutionId } from "@eduatlas/domain";
 import type {
   InstitutionAdminListFilters,
@@ -7,6 +8,15 @@ import type {
 import type { InstitutionFilters } from "./institution-filters";
 import type { InstitutionPage } from "./institution-page";
 import type { InstitutionSort } from "./institution-sort";
+
+/**
+ * Contact fields included in an update.
+ * Omitted keys keep the stored private or legacy value.
+ * `null` or a blank string clears that field on the private document.
+ */
+export type InstitutionUpdateOptions = Readonly<{
+  readonly contactWrite?: InstitutionContactWrite;
+}>;
 
 /**
  * Options for InstitutionRepository.list().
@@ -157,7 +167,7 @@ export interface InstitutionRepository {
    * @throws {InstitutionNotFoundError} when the institution is missing
    * @throws {DuplicateInstitutionError} when the slug conflicts with another institution
    */
-  update(institution: Institution): Promise<Institution>;
+  update(institution: Institution, options?: InstitutionUpdateOptions): Promise<Institution>;
 
   /**
    * Deletes (or soft-deletes, per adapter policy) an institution by id.

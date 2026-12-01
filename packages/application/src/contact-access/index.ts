@@ -10,6 +10,15 @@ export {
   type ContactUnlockPayload,
 } from "./contact-unlock-token";
 export {
+  applyInstitutionContactWrite,
+  hasAnyContactChannel,
+  hasInstitutionContactWrite,
+  normalizeContactEmail,
+  normalizeContactPhone,
+  type InstitutionContactChannels,
+  type InstitutionContactWrite,
+} from "./institution-contact-write";
+export {
   createInstitutionPrivateContact,
   type InstitutionPrivateContact,
   type UpsertInstitutionPrivateContactInput,

@@ -1,3 +1,5 @@
+import { normalizeContactEmail, normalizeContactPhone } from "./institution-contact-write";
+
 /**
  * Private institution contact channels — Admin SDK / trusted server only.
  * Never expose via public profile props, HTML, or JSON-LD without unlock.
@@ -26,9 +28,9 @@ export function createInstitutionPrivateContact(
     throw new Error("InstitutionPrivateContact.institutionId is required.");
   }
 
-  const phone = normalizeOptional(input.phone);
-  const email = normalizeOptional(input.email)?.toLowerCase();
-  const whatsappNumber = normalizeOptional(input.whatsappNumber);
+  const phone = normalizeContactPhone(input.phone);
+  const email = normalizeContactEmail(input.email);
+  const whatsappNumber = normalizeContactPhone(input.whatsappNumber);
   const updatedAt = input.updatedAt?.trim() || new Date().toISOString();
 
   return Object.freeze({
@@ -40,7 +42,3 @@ export function createInstitutionPrivateContact(
   });
 }
 
-function normalizeOptional(value: string | null | undefined): string | undefined {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
-}
