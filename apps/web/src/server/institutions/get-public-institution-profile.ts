@@ -11,12 +11,12 @@ import {
 } from "./to-profile-view";
 
 /** UI shows at most 3 related cards. */
-const RELATED_UI_LIMIT = 3;
+export const RELATED_UI_LIMIT = 3;
 /**
  * Firestore hard cap: one extra doc so excluding the current institution still
  * leaves enough candidates without scanning the city.
  */
-const RELATED_FIRESTORE_LIMIT = 7;
+export const RELATED_FIRESTORE_LIMIT = 7;
 
 export type PublicInstitutionProfile = {
   readonly institution: Institution;

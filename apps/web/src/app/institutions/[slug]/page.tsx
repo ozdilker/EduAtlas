@@ -25,8 +25,8 @@ import { InstitutionViewTracker } from "@/lib/analytics/institution-view-tracker
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import {
   getPublicInstitutionProfileAboveFoldBySlug,
-  loadRelatedInstitutions,
 } from "@/server/institutions/get-public-institution-profile";
+import { loadCachedRelatedInstitutions } from "@/server/institutions/load-cached-related-institutions";
 import { getInstitutionTypeLabel } from "@/server/institutions/to-profile-view";
 import { getInstitutionRepository } from "@/server/institutions/repository";
 import { submitInstitutionClaimAction } from "@/server/claims/submit-institution-claim-action";
@@ -119,10 +119,7 @@ export default async function InstitutionProfileRoute({ params }: InstitutionPro
       ...toInstitutionSchemaFields(profile),
     });
 
-    const relatedPromise: Promise<readonly InstitutionCardViewData[]> = loadRelatedInstitutions(
-      repo,
-      institution,
-    );
+    const relatedPromise = loadCachedRelatedInstitutions(institution);
 
     return (
       <>
