@@ -32,7 +32,6 @@ import { getInstitutionRepository } from "@/server/institutions/repository";
 import { submitInstitutionClaimAction } from "@/server/claims/submit-institution-claim-action";
 import { hasInstitutionContactUnlock } from "@/server/leads/contact-unlock-cookie";
 import { submitInstitutionLeadAction } from "@/server/leads/submit-institution-lead-action";
-import { scheduleGoogleBusinessSyncIfNeeded } from "@/server/google-business/schedule-google-business-sync";
 import { InstitutionProfileSidebarLeadDialog } from "./institution-profile-sidebar-lead-dialog";
 import { Suspense } from "react";
 import { assertFirestoreReadsBudget, runWithFirestoreCounters } from "@eduatlas/firebase/monitoring";
@@ -104,7 +103,6 @@ export default async function InstitutionProfileRoute({ params }: InstitutionPro
     }
 
     const { institution, profile } = result;
-    await scheduleGoogleBusinessSyncIfNeeded(institution);
     const geo = resolveGeoLabels(institution.location.cityId, institution.location.districtId);
     const pageSeo = MetadataEngine.resolve("institution", getSeoSiteConfig(), {
       slug: institution.slug,

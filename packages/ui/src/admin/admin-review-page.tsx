@@ -8,10 +8,6 @@ export type AdminReviewPageProps = {
   data: AdminReviewQueueViewData;
   /** Server action: publish / return_to_draft / reject. No Firestore in UI. */
   reviewAction: (formData: FormData) => Promise<void>;
-  /** Force-refresh Google Place details. */
-  syncGoogleAction?: (formData: FormData) => Promise<void>;
-  /** Re-run Text Search match (“Google Eşleşmesini Yeniden Ara”). */
-  rematchGoogleAction?: (formData: FormData) => Promise<void>;
 };
 
 /**
@@ -21,8 +17,6 @@ export type AdminReviewPageProps = {
 export function AdminReviewPage({
   data,
   reviewAction,
-  syncGoogleAction,
-  rematchGoogleAction,
 }: AdminReviewPageProps) {
   const selected = data.selected;
 
@@ -366,28 +360,6 @@ export function AdminReviewPage({
                   </a>
                 </p>
               ) : null}
-              {(syncGoogleAction || rematchGoogleAction) && (
-                <div className="ea-admin-review__actions">
-                  {syncGoogleAction ? (
-                    <form action={syncGoogleAction}>
-                      <input type="hidden" name="institutionId" value={selected.id} />
-                      <input type="hidden" name="returnTo" value={data.returnTo} />
-                      <Button type="submit" size="sm">
-                        Google Bilgilerini Güncelle
-                      </Button>
-                    </form>
-                  ) : null}
-                  {rematchGoogleAction ? (
-                    <form action={rematchGoogleAction}>
-                      <input type="hidden" name="institutionId" value={selected.id} />
-                      <input type="hidden" name="returnTo" value={data.returnTo} />
-                      <Button type="submit" size="sm">
-                        Google Eşleşmesini Yeniden Ara
-                      </Button>
-                    </form>
-                  ) : null}
-                </div>
-              )}
             </section>
 
             <section aria-labelledby="review-panel-quality">

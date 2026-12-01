@@ -5,10 +5,6 @@ import {
   type ReviewSearchParams,
 } from "@/server/admin/get-admin-review-queue";
 import { reviewInstitutionAction } from "@/server/admin/review-institution-action";
-import {
-  rematchGoogleBusinessAction,
-  syncGoogleBusinessAction,
-} from "@/server/admin/google-business-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +28,6 @@ export default async function AdminReviewRoute({ searchParams }: AdminReviewRout
     <AdminReviewPage
       data={data}
       reviewAction={reviewInstitutionAction}
-      syncGoogleAction={syncGoogleBusinessAction}
-      rematchGoogleAction={rematchGoogleBusinessAction}
     />
   );
 }
