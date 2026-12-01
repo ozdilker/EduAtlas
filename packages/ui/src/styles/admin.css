@@ -1658,3 +1658,73 @@
   opacity: 0.45;
 }
 
+/* Search Console refresh control on /admin/seo */
+.ea-admin-seo-refresh {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ea-space-2);
+}
+
+.ea-admin-seo-refresh__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ea-space-1);
+}
+
+.ea-admin-seo-refresh__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ea-space-2);
+  min-width: 12rem;
+}
+
+.ea-admin-seo-refresh__button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.ea-admin-seo-refresh__spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ea-admin-seo-spin 0.8s linear infinite;
+}
+
+.ea-admin-seo-refresh__hint {
+  margin: 0;
+  color: var(--ea-color-text-muted);
+  font-size: 0.85rem;
+}
+
+.ea-admin-seo-refresh__hint:empty {
+  display: none;
+}
+
+.ea-admin-notice.ea-admin-seo-refresh__notice {
+  border-left: 4px solid var(--ea-color-brand-600);
+  font-weight: 600;
+}
+
+@keyframes ea-admin-seo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ea-admin-seo-refresh__spinner {
+    animation: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .ea-admin-seo-refresh,
+  .ea-admin-seo-refresh__form {
+    align-items: stretch;
+    width: 100%;
+  }
+}

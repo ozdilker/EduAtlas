@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { buildAdminNavItems } from "./admin-nav";
+import { AdminSeoRefreshButton } from "./admin-seo-refresh-button";
 import { AdminShell } from "./admin-shell";
 import { AdminSeoTaskSubmitButton } from "./admin-seo-task-submit-button";
 
@@ -391,23 +392,22 @@ export function AdminSeoDashboard({
           <h1 className="ea-admin-page-header__title">{data.title}</h1>
           <p className="ea-admin-page-header__subtitle">{data.subtitle}</p>
         </div>
-        <p className="ea-admin-page-header__meta">
-          {data.updatedAtLabel
-            ? `Snapshot: ${data.updatedAtLabel}`
-            : "Snapshot henüz yok"}
-        </p>
+        <div className="ea-admin-seo-refresh">
+          <p className="ea-admin-page-header__meta">
+            {data.updatedAtLabel ? `Son güncelleme: ${data.updatedAtLabel}` : "Henüz veri yok"}
+          </p>
+          {refreshAction ? (
+            <form className="ea-admin-seo-refresh__form" action={refreshAction}>
+              <AdminSeoRefreshButton />
+            </form>
+          ) : null}
+        </div>
       </header>
 
       {statusMessage ? (
-        <p className="ea-admin-notice" role="status">
+        <p className="ea-admin-notice ea-admin-seo-refresh__notice" role="status">
           {statusMessage}
         </p>
-      ) : null}
-
-      {refreshAction ? (
-        <form action={refreshAction}>
-          <button type="submit">Verileri yenile</button>
-        </form>
       ) : null}
 
       <SearchedInstitutionsSection data={data} />
