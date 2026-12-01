@@ -6,10 +6,11 @@ import {
   syncGoogleBusiness,
 } from "@eduatlas/application";
 import { createInstitutionId } from "@eduatlas/domain";
-import { resolveGeoLabels } from "@eduatlas/firebase/server";
 import { createGooglePlacesProviderFromEnv } from "@eduatlas/firebase/google-places";
+import { resolveGeoLabels } from "@eduatlas/firebase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdminSession } from "@/server/auth/current-session";
 import { getInstitutionRepository } from "../institutions/repository";
 
 function safeReturnTo(raw: string): string {
@@ -42,6 +43,7 @@ async function runAdminGoogleSync(
   formData: FormData,
   options: { force: boolean; rematch: boolean },
 ): Promise<void> {
+  await requireAdminSession();
   const institutionId = String(formData.get("institutionId") ?? "").trim();
   const returnTo = safeReturnTo(String(formData.get("returnTo") ?? "").trim());
 

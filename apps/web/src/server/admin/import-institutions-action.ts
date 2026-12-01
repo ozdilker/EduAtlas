@@ -16,6 +16,7 @@ import {
   selectAdminImportDisplayRows,
 } from "@eduatlas/ui";
 import { revalidatePath } from "next/cache";
+import { requireAdminSession } from "@/server/auth/current-session";
 import { getBillingProtectionDeps } from "../billing-protection/repository";
 import { getSeededGeographyRepositories } from "../geography/repository";
 import { getInstitutionRepository, resetInstitutionRepository } from "../institutions/repository";
@@ -135,6 +136,7 @@ export async function importInstitutionsAction(
   prevState: AdminImportFormState,
   formData: FormData,
 ): Promise<AdminImportFormState> {
+  await requireAdminSession();
   const mode = String(formData.get("mode") ?? "preview");
   const forceDryRun = formData.get("dryRun") === "1";
   const jobIdRaw = String(formData.get("jobId") ?? "").trim();

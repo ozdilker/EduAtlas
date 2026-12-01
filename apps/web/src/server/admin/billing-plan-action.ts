@@ -2,6 +2,7 @@
 
 import { createBillingPlan } from "@eduatlas/domain";
 import { revalidatePath } from "next/cache";
+import { requireAdminSession } from "@/server/auth/current-session";
 import {
   ensureDefaultBillingPlansSeeded,
   getBillingPlanRepository,
@@ -11,6 +12,7 @@ import {
  * Admin billing plan price/trial update — form action (void return for <form action>).
  */
 export async function updateAdminBillingPlanAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
   await ensureDefaultBillingPlansSeeded();
   const repo = await getBillingPlanRepository();
   const planId = String(formData.get("planId") ?? "").trim();

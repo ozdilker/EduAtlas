@@ -8,6 +8,7 @@ import {
 } from "@eduatlas/application";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdminSession } from "@/server/auth/current-session";
 import { getInstitutionRepository } from "../institutions/repository";
 
 const ADMIN_DEMO_REVIEWER = "admin_demo";
@@ -29,6 +30,7 @@ function withNotice(returnTo: string, notice: string, tone: "info" | "error"): s
  * Human-initiated only; no automation.
  */
 export async function reviewInstitutionAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
   const institutionId = String(formData.get("institutionId") ?? "").trim();
   const actionRaw = String(formData.get("reviewActionType") ?? "").trim();
   const returnTo = safeReturnTo(String(formData.get("returnTo") ?? "").trim());
