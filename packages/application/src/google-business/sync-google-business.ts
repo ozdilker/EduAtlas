@@ -13,6 +13,16 @@ import { InstitutionNotFoundError } from "../institutions/errors";
 import type { InstitutionRepository } from "../institutions/institution-repository";
 import { toCreateInstitutionInput } from "../institution-quality/with-recalculated-institution-quality";
 import {
+  decideGooglePlacesPilotAccess,
+  GOOGLE_PLACES_PILOT_SKIP_REASONS,
+  resolveGooglePlacesPilotGuardConfig,
+  type GooglePlacesPilotGuardConfig,
+} from "./google-places-pilot-guard";
+import {
+  decideGooglePlacesPilotPlaceIdGate,
+  GOOGLE_PLACES_PILOT_EXPECTED_PLACE_IDS,
+} from "./google-places-pilot-expected-place-ids";
+import {
   buildGooglePlaceSearchQuery,
   type GooglePlacesProvider,
 } from "./google-places-provider";
@@ -38,10 +48,26 @@ export type SyncGoogleBusinessResult = Readonly<{
 export type SyncGoogleBusinessDependencies = Readonly<{
   readonly institutionRepository: InstitutionRepository;
   readonly placesProvider: GooglePlacesProvider;
+  /**
+   * Optional pilot guard override (tests / explicit callers).
+   * When omitted, reads `GOOGLE_PLACES_PILOT_ALLOWLIST` + `GOOGLE_PLACES_PILOT_DRY_RUN`.
+   */
+  readonly pilotGuard?: GooglePlacesPilotGuardConfig;
+  /**
+   * Optional expected Place ID map override (tests only).
+   * Production uses the frozen Faz 8F server-side registry.
+   * Never accept client-supplied Place IDs here.
+   */
+  readonly expectedPlaceIds?: ReadonlyMap<string, string>;
 }>;
 
 /**
  * Lazy / admin Google Business sync. Never stores review bodies or reviewer PII.
+ *
+ * Pilot write-guard: empty allowlist or non-listed institution ⇒ skip (no Places API, no write).
+ * Dry-run allowlisted sync may call Places but never persists googleBusiness.
+ * Faz 8H: allowlisted sync must resolve a Place ID that exactly matches the server-side
+ * expected registry before Place Details or Firestore writes.
  */
 export async function syncGoogleBusiness(
   input: SyncGoogleBusinessInput,
@@ -54,6 +80,19 @@ export async function syncGoogleBusiness(
   if (!loaded) {
     throw new InstitutionNotFoundError({ id: institutionId });
   }
+
+  const institutionIdString = institutionIdAsString(loaded.id);
+  const pilotGuard = deps.pilotGuard ?? resolveGooglePlacesPilotGuardConfig();
+  const pilotAccess = decideGooglePlacesPilotAccess(institutionIdString, pilotGuard);
+  if (!pilotAccess.allowed) {
+    return Object.freeze({
+      institution: loaded,
+      skipped: true,
+      reason: pilotAccess.reason,
+    });
+  }
+  const dryRun = pilotAccess.dryRun;
+  const expectedPlaceIds = deps.expectedPlaceIds ?? GOOGLE_PLACES_PILOT_EXPECTED_PLACE_IDS;
 
   const decision = decideGoogleBusinessSync(loaded, {
     now,
@@ -99,6 +138,7 @@ export async function syncGoogleBusiness(
           districtName: input.districtName,
           contactPhone: loaded.contact.phone,
           whatsappNumber: loaded.contact.whatsappNumber,
+          institutionPrimaryType: loaded.primaryType,
         },
       );
 
@@ -116,6 +156,13 @@ export async function syncGoogleBusiness(
           retryCount: retry.retryCount,
           nextRetryAt: retry.nextRetryAt,
         });
+        if (dryRun) {
+          return Object.freeze({
+            institution: loaded,
+            skipped: true,
+            reason: GOOGLE_PLACES_PILOT_SKIP_REASONS.DryRun,
+          });
+        }
         const saved = await persistSnapshot(deps, loaded, notFound, now);
         return Object.freeze({
           institution: saved,
@@ -131,9 +178,36 @@ export async function syncGoogleBusiness(
         : GoogleBusinessMatchMethod.TextSearch;
     }
 
+    const placeIdGate = decideGooglePlacesPilotPlaceIdGate({
+      institutionId: institutionIdString,
+      foundPlaceId: placeId,
+      expectedPlaceIds,
+    });
+    if (!placeIdGate.allowed) {
+      return Object.freeze({
+        institution: loaded,
+        skipped: true,
+        reason: placeIdGate.reason,
+      });
+    }
+
     const details = await deps.placesProvider.getPlaceDetails(placeId);
     if (!details) {
       throw new Error("Place details unavailable.");
+    }
+
+    // Re-check Details payload placeId (still never trust client; fail-closed on drift).
+    const detailsPlaceIdGate = decideGooglePlacesPilotPlaceIdGate({
+      institutionId: institutionIdString,
+      foundPlaceId: details.placeId,
+      expectedPlaceIds,
+    });
+    if (!detailsPlaceIdGate.allowed) {
+      return Object.freeze({
+        institution: loaded,
+        skipped: true,
+        reason: detailsPlaceIdGate.reason,
+      });
     }
 
     const synced = createGoogleBusinessSnapshot({
@@ -152,6 +226,14 @@ export async function syncGoogleBusiness(
       retryCount: 0,
     });
 
+    if (dryRun) {
+      return Object.freeze({
+        institution: loaded,
+        skipped: true,
+        reason: GOOGLE_PLACES_PILOT_SKIP_REASONS.DryRun,
+      });
+    }
+
     const saved = await persistSnapshot(deps, loaded, synced, now);
     return Object.freeze({
       institution: saved,
@@ -160,6 +242,13 @@ export async function syncGoogleBusiness(
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Google sync failed.";
+    if (dryRun) {
+      return Object.freeze({
+        institution: loaded,
+        skipped: true,
+        reason: GOOGLE_PLACES_PILOT_SKIP_REASONS.DryRun,
+      });
+    }
     const retry = planGoogleBusinessRetry(loaded.googleBusiness, now);
     const failed = createGoogleBusinessSnapshot({
       ...(loaded.googleBusiness && !rematch

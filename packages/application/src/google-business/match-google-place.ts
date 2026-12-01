@@ -163,6 +163,19 @@ const ADDRESS_NOISE_TOKENS: ReadonlySet<string> = new Set([
   "kapi",
 ]);
 
+/**
+ * EduAtlas institution band used only for Places type safety (no new domain enum).
+ * Derived from Institution.primaryType and/or name grade tokens.
+ */
+export type GooglePlaceInstitutionBand =
+  | "kindergarten"
+  | "preschool"
+  | "private_school"
+  | "dershane"
+  | "etut_merkezi"
+  | "language_school"
+  | "unknown";
+
 export type ScoreGooglePlaceMatchInput = Readonly<{
   readonly institutionName: string;
   readonly institutionAddress: string;
@@ -173,6 +186,10 @@ export type ScoreGooglePlaceMatchInput = Readonly<{
   readonly contactPhone?: string;
   /** Institution WhatsApp — secondary signal only. */
   readonly whatsappNumber?: string;
+  /** Institution.primaryType string (e.g. kindergarten, private_school). */
+  readonly institutionPrimaryType?: string;
+  /** Precomputed band; when omitted, derived from primaryType + name. */
+  readonly institutionBand?: GooglePlaceInstitutionBand | string;
 }>;
 
 export type PickGooglePlaceMatchOptions = Readonly<{
@@ -182,6 +199,8 @@ export type PickGooglePlaceMatchOptions = Readonly<{
   readonly whatsappNumber?: string;
   readonly minConfidence?: number;
   readonly minMargin?: number;
+  readonly institutionPrimaryType?: string;
+  readonly institutionBand?: GooglePlaceInstitutionBand | string;
 }>;
 
 /**
@@ -193,6 +212,26 @@ export function scoreGooglePlaceMatch(input: ScoreGooglePlaceMatchInput): number
   const name = foldTurkishText(input.institutionName);
   const placeName = foldTurkishText(input.candidate.placeName);
   if (!name || !placeName) {
+    return 0;
+  }
+
+  const institutionBand =
+    input.institutionBand ??
+    resolveGooglePlaceInstitutionBand({
+      primaryType: input.institutionPrimaryType,
+      institutionName: input.institutionName,
+    });
+  if (hasClearPlaceTypeConflict(institutionBand, input.candidate)) {
+    return 0;
+  }
+
+  if (
+    hasClearUniversityPlaceNameConflict({
+      institutionBand,
+      institutionName: input.institutionName,
+      placeName: input.candidate.placeName,
+    })
+  ) {
     return 0;
   }
 
@@ -230,6 +269,12 @@ export function scoreGooglePlaceMatch(input: ScoreGooglePlaceMatchInput): number
         score += Math.min(0.5, (overlap / distinctiveName.length) * 0.5);
       }
     }
+  }
+
+  // Controlled brand-acronym signal (e.g. ALKEV ↔ long foundation name).
+  // Never grants exact-name +0.7; never bypasses later address/phone caps.
+  if (placeNameMatchesBrandAcronym(placeTokens, buildBrandAcronym(nameTokens))) {
+    score = Math.max(score, 0.55);
   }
 
   const address = foldTurkishText(input.institutionAddress);
@@ -289,6 +334,8 @@ export function pickBestGooglePlaceMatch(
           districtName: resolved.districtName,
           contactPhone: resolved.contactPhone,
           whatsappNumber: resolved.whatsappNumber,
+          institutionPrimaryType: resolved.institutionPrimaryType,
+          institutionBand: resolved.institutionBand,
         }),
       }),
     )
@@ -318,6 +365,8 @@ function resolvePickOptions(
   districtName?: string;
   contactPhone?: string;
   whatsappNumber?: string;
+  institutionPrimaryType?: string;
+  institutionBand?: GooglePlaceInstitutionBand | string;
   minConfidence: number;
   minMargin: number;
 }> {
@@ -332,9 +381,134 @@ function resolvePickOptions(
     districtName: options?.districtName,
     contactPhone: options?.contactPhone,
     whatsappNumber: options?.whatsappNumber,
+    institutionPrimaryType: options?.institutionPrimaryType,
+    institutionBand: options?.institutionBand,
     minConfidence: options?.minConfidence ?? GOOGLE_PLACE_MATCH_MIN_CONFIDENCE,
     minMargin: options?.minMargin ?? GOOGLE_PLACE_MATCH_MIN_MARGIN,
   };
+}
+
+const NON_UNIVERSITY_PLACE_BANDS: ReadonlySet<string> = new Set([
+  "kindergarten",
+  "preschool",
+  "private_school",
+  "dershane",
+  "etut_merkezi",
+  "language_school",
+]);
+
+/**
+ * Maps Institution.primaryType + name grade tokens to a Places safety band.
+ * Does not introduce a new domain enum.
+ */
+export function resolveGooglePlaceInstitutionBand(input: Readonly<{
+  readonly primaryType?: string;
+  readonly institutionName?: string;
+}>): GooglePlaceInstitutionBand {
+  const primary = input.primaryType?.trim();
+  if (primary && NON_UNIVERSITY_PLACE_BANDS.has(primary)) {
+    return primary as GooglePlaceInstitutionBand;
+  }
+
+  const nameTokens = tokenize(foldTurkishText(input.institutionName ?? ""));
+  const grade = gradeBucket(nameTokens);
+  if (grade === "preschool") {
+    return "kindergarten";
+  }
+  if (grade === "primary" || grade === "middle" || grade === "high") {
+    return "private_school";
+  }
+  return "unknown";
+}
+
+/**
+ * Hard conflict only when Places primaryType is explicitly "university"
+ * and the EduAtlas institution is a non-university education band.
+ *
+ * Does NOT reject on: school, educational_institution, missing primaryType,
+ * types[] containing university while primaryType is something else, or campus address.
+ */
+export function hasClearPlaceTypeConflict(
+  institutionBand: GooglePlaceInstitutionBand | string | undefined,
+  candidate: Readonly<{ readonly primaryType?: string; readonly types?: readonly string[] }>,
+): boolean {
+  const primaryType = candidate.primaryType?.trim().toLowerCase();
+  if (primaryType !== "university") {
+    return false;
+  }
+  const band = institutionBand?.trim();
+  if (!band || band === "unknown") {
+    return false;
+  }
+  return NON_UNIVERSITY_PLACE_BANDS.has(band);
+}
+
+/** Place-name tokens that show the POI is a school unit, not the university itself. */
+const UNIVERSITY_POI_SCHOOL_MARKERS: ReadonlySet<string> = new Set([
+  "anaokulu",
+  "anaokul",
+  "anasinifi",
+  "anasinif",
+  "kres",
+  "ilkokul",
+  "ilkokulu",
+  "ortaokul",
+  "ortaokulu",
+  "lise",
+  "lisesi",
+  "okul",
+  "okulu",
+  "okullari",
+  "kolej",
+  "koleji",
+]);
+
+function institutionRequiresUniversityPoiGuard(
+  institutionBand: GooglePlaceInstitutionBand | string | undefined,
+  institutionName: string | undefined,
+): boolean {
+  const band = institutionBand?.trim();
+  if (band === "kindergarten" || band === "preschool") {
+    return true;
+  }
+  const tokens = tokenize(foldTurkishText(institutionName ?? ""));
+  return gradeBucket(tokens) !== null;
+}
+
+/**
+ * True when the Place display name is the university itself (e.g. "Atatürk Üniversitesi")
+ * without school/grade unit markers (lise, anaokulu, okulları, …).
+ */
+export function isStandaloneUniversityPlaceName(placeName: string | undefined): boolean {
+  const folded = foldTurkishText(placeName ?? "");
+  if (!folded) {
+    return false;
+  }
+  const tokens = tokenize(folded);
+  const hasUniversityToken = tokens.some(
+    (token) => token === "universite" || token === "universitesi",
+  );
+  if (!hasUniversityToken) {
+    return false;
+  }
+  return !tokens.some((token) => UNIVERSITY_POI_SCHOOL_MARKERS.has(token));
+}
+
+/**
+ * Narrow name-based guard: K12 / preschool institution must not auto-match a
+ * standalone university POI when primaryType is missing or generic (school, etc.).
+ *
+ * Does NOT fire for university-branded school listings that include lise/okulları/….
+ */
+export function hasClearUniversityPlaceNameConflict(input: Readonly<{
+  readonly institutionBand?: GooglePlaceInstitutionBand | string;
+  readonly institutionName?: string;
+  readonly placeName?: string;
+}>): boolean {
+  if (!institutionRequiresUniversityPoiGuard(input.institutionBand, input.institutionName)) {
+    return false;
+  }
+  return isStandaloneUniversityPlaceName(input.placeName);
 }
 
 function hasComparablePhone(value: string | undefined): boolean {
@@ -380,6 +554,43 @@ export function resolvePhoneScoreDelta(input: Readonly<{
 }
 
 /**
+ * Geo-local fold: strip Unicode combining marks (e.g. Google "Ni̇lüfer" = i + U+0307)
+ * then apply the shared Turkish fold. Does not change domain `foldTurkishText`.
+ */
+function foldGeoText(value: string): string {
+  const stripped = value.normalize("NFKD").replaceAll(/\p{M}+/gu, "");
+  return foldTurkishText(stripped);
+}
+
+/**
+ * True when a district hint is only a broken/partial form of the expected district
+ * (e.g. "lufer" from mangled "nilufer") — not a clear alternate district.
+ */
+function isBrokenExpectedDistrictHint(
+  hintedDistrict: string,
+  expectedDistrict: string,
+): boolean {
+  if (!hintedDistrict || !expectedDistrict) {
+    return false;
+  }
+  if (hintedDistrict === expectedDistrict) {
+    return true;
+  }
+  // Partial fragment of the expected label (Unicode-split tails, truncations).
+  if (
+    expectedDistrict.includes(hintedDistrict) ||
+    hintedDistrict.includes(expectedDistrict)
+  ) {
+    return true;
+  }
+  // Very short leftovers are not reliable alternate-district evidence.
+  if (hintedDistrict.length < 4) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Clear city/district mismatch only.
  * Missing labels are never treated as conflict — only positively detected alternatives are.
  */
@@ -393,7 +604,7 @@ export function hasClearGeoConflict(input: Readonly<{
     return false;
   }
 
-  const foldedAddress = foldTurkishText(address);
+  const foldedAddress = foldGeoText(address);
   if (!foldedAddress) {
     return false;
   }
@@ -404,8 +615,8 @@ export function hasClearGeoConflict(input: Readonly<{
     return false;
   }
 
-  const foldedCity = city ? foldTurkishText(city) : "";
-  const foldedDistrict = district ? foldTurkishText(district) : "";
+  const foldedCity = city ? foldGeoText(city) : "";
+  const foldedDistrict = district ? foldGeoText(district) : "";
   const addressTokens = new Set(tokenize(foldedAddress));
 
   const cityHit = Boolean(foldedCity && foldedAddress.includes(foldedCity));
@@ -429,7 +640,11 @@ export function hasClearGeoConflict(input: Readonly<{
   // immediately before that city (e.g. "Beşiktaş/İstanbul") and is not the expected district.
   if (foldedCity && cityHit && foldedDistrict) {
     const hintedDistrict = districtHintBeforeCity(foldedAddress, foldedCity);
-    if (hintedDistrict && hintedDistrict !== foldedDistrict) {
+    if (
+      hintedDistrict &&
+      hintedDistrict !== foldedDistrict &&
+      !isBrokenExpectedDistrictHint(hintedDistrict, foldedDistrict)
+    ) {
       return true;
     }
   }
@@ -485,6 +700,150 @@ function tokenize(folded: string): string[] {
 
 function stripGenericTokens(tokens: readonly string[]): string[] {
   return tokens.filter((t) => !GENERIC_NAME_TOKENS.has(t));
+}
+
+/** Tokens never used as acronym letter sources. */
+const ACRONYM_SKIP_TOKENS: ReadonlySet<string> = new Set([
+  "ozel",
+  "okul",
+  "okulu",
+  "okullari",
+  "kolej",
+  "koleji",
+  "merkez",
+  "merkezi",
+  "kurum",
+  "kurumu",
+  "ogretim",
+  "ve",
+  "the",
+]);
+
+/**
+ * Foundation words may contribute initials only after enough brand tokens exist
+ * (so "egitim" / "vakfi" alone never become an alias).
+ */
+const ACRONYM_FOUNDATION_LETTER_TOKENS: ReadonlySet<string> = new Set([
+  "egitim",
+  "egitimi",
+  "vakfi",
+]);
+
+/** Qualifiers that sit before grade labels (e.g. "Anadolu Lisesi") — not brand letters. */
+const ACRONYM_SCHOOL_QUALIFIERS: ReadonlySet<string> = new Set([
+  "anadolu",
+  "fen",
+  "sosyal",
+  "mesleki",
+  "imam",
+  "hatip",
+  "bilim",
+  "bilimleri",
+]);
+
+const BRAND_ACRONYM_MIN_LENGTH = 4;
+
+/**
+ * Builds a conservative brand acronym from folded institution name tokens.
+ * Returns undefined when tokens are insufficient or would be too short/generic.
+ */
+export function buildBrandAcronym(nameTokens: readonly string[]): string | undefined {
+  const nameHasGrade = nameTokens.some((token) => gradeBucket([token]) !== null);
+  const letterSources: string[] = [];
+  let brandTokenCount = 0;
+
+  for (const token of nameTokens) {
+    if (gradeBucket([token])) {
+      break;
+    }
+    if (ACRONYM_SKIP_TOKENS.has(token) || GENERIC_NAME_TOKENS.has(token)) {
+      // Foundation tokens are also in GENERIC (egitim) — handle below.
+      if (!ACRONYM_FOUNDATION_LETTER_TOKENS.has(token)) {
+        continue;
+      }
+    }
+    if (nameHasGrade && ACRONYM_SCHOOL_QUALIFIERS.has(token)) {
+      continue;
+    }
+    if (token.length < 2 || /^\d+$/.test(token)) {
+      continue;
+    }
+    if (TURKISH_CITY_NAMES_FOLDED.has(token)) {
+      continue;
+    }
+
+    if (ACRONYM_FOUNDATION_LETTER_TOKENS.has(token)) {
+      if (brandTokenCount < 2) {
+        continue;
+      }
+      letterSources.push(token);
+      continue;
+    }
+
+    // Skip generic-ish short stems that must not invent aliases (okul/kolej already skipped).
+    if (token === "fen" || token === "bilim" || token === "bilimleri") {
+      continue;
+    }
+
+    letterSources.push(token);
+    brandTokenCount += 1;
+    if (letterSources.length >= 6) {
+      break;
+    }
+  }
+
+  if (letterSources.length < 2) {
+    return undefined;
+  }
+
+  const acronym = letterSources
+    .map((token) => token[0] ?? "")
+    .join("")
+    .replaceAll(/[^a-z0-9]/g, "");
+
+  if (acronym.length < BRAND_ACRONYM_MIN_LENGTH) {
+    return undefined;
+  }
+  if (ACRONYM_SKIP_TOKENS.has(acronym) || GENERIC_NAME_TOKENS.has(acronym)) {
+    return undefined;
+  }
+  if (acronym === "fen" || acronym === "bilim" || acronym === "okul" || acronym === "kolej") {
+    return undefined;
+  }
+  return acronym;
+}
+
+/**
+ * True when the place name contains the acronym as a full token (preferred)
+ * or as a token-bounded whole-word match.
+ */
+export function placeNameMatchesBrandAcronym(
+  placeTokens: readonly string[],
+  acronym: string | undefined,
+): boolean {
+  if (!acronym || acronym.length < BRAND_ACRONYM_MIN_LENGTH) {
+    return false;
+  }
+  if (
+    ACRONYM_SKIP_TOKENS.has(acronym) ||
+    GENERIC_NAME_TOKENS.has(acronym) ||
+    acronym === "fen" ||
+    acronym === "bilim" ||
+    acronym === "okul" ||
+    acronym === "kolej"
+  ) {
+    return false;
+  }
+  if (placeTokens.some((token) => token === acronym)) {
+    return true;
+  }
+  // Token-bounded fallback: avoid matching inside unrelated longer tokens.
+  const bounded = new RegExp(`(^|[^a-z0-9])${escapeRegExp(acronym)}([^a-z0-9]|$)`);
+  return bounded.test(placeTokens.join(" "));
+}
+
+function escapeRegExp(value: string): string {
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function distinctiveTokens(tokens: readonly string[]): string[] {

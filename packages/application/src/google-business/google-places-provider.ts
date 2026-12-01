@@ -19,6 +19,10 @@ export type GooglePlaceDetails = Readonly<{
   readonly internationalPhoneNumber?: string;
   /** Places regularOpeningHours.weekdayDescriptions — enrichment field mask only. */
   readonly weekdayDescriptions?: readonly string[];
+  /** Places API (New) primaryType — optional; absent when unsupported or omitted. */
+  readonly primaryType?: string;
+  /** Places API (New) types — optional multi-type list. */
+  readonly types?: readonly string[];
 }>;
 
 export type GooglePlaceSearchQuery = Readonly<{

@@ -6,7 +6,7 @@ import type {
 
 /** Places API (New) field masks — only fields we persist / score. Never reviews. */
 export const GOOGLE_PLACES_SEARCH_FIELD_MASK =
-  "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.googleMapsUri,places.websiteUri,places.photos,places.nationalPhoneNumber,places.internationalPhoneNumber";
+  "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.googleMapsUri,places.websiteUri,places.photos,places.nationalPhoneNumber,places.internationalPhoneNumber,places.primaryType,places.types";
 
 export const GOOGLE_PLACES_DETAILS_FIELD_MASK =
   "id,displayName,formattedAddress,rating,userRatingCount,googleMapsUri,websiteUri,photos";
@@ -175,6 +175,11 @@ function mapPlace(raw: unknown): GooglePlaceDetails | null {
       ? row.internationalPhoneNumber.trim()
       : undefined;
   const weekdayDescriptions = extractWeekdayDescriptions(row.regularOpeningHours);
+  const primaryType =
+    typeof row.primaryType === "string" && row.primaryType.trim()
+      ? row.primaryType.trim()
+      : undefined;
+  const types = extractPlaceTypes(row.types);
 
   return Object.freeze({
     placeId: stripPlacesPrefix(idRaw),
@@ -190,7 +195,24 @@ function mapPlace(raw: unknown): GooglePlaceDetails | null {
     ...(weekdayDescriptions.length > 0
       ? { weekdayDescriptions: Object.freeze(weekdayDescriptions) }
       : {}),
+    ...(primaryType ? { primaryType } : {}),
+    ...(types.length > 0 ? { types: Object.freeze(types) } : {}),
   });
+}
+
+function extractPlaceTypes(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const types: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "string") continue;
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    types.push(trimmed);
+    if (types.length >= 20) break;
+  }
+  return types;
 }
 
 function extractWeekdayDescriptions(regularOpeningHours: unknown): string[] {

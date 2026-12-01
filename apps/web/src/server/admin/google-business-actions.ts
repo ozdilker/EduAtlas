@@ -76,7 +76,13 @@ async function runAdminGoogleSync(
     revalidatePath(`/institutions/${result.institution.slug}`);
 
     const gb = result.institution.googleBusiness;
-    if (options.rematch) {
+    if (result.reason === "pilot_not_allowlisted") {
+      notice = `"${result.institution.name}" Google Places pilot allowlist dışında — arama/yazma yapılmadı.`;
+      tone = "error";
+    } else if (result.reason === "pilot_dry_run") {
+      notice = `"${result.institution.name}" Google Places pilot dry-run: eşleşme denendi, Firestore yazılmadı.`;
+      tone = "info";
+    } else if (options.rematch) {
       notice = gb?.placeId
         ? `"${result.institution.name}" için Google eşleşmesi yenilendi (${gb.placeName ?? gb.placeId}).`
         : `"${result.institution.name}" için güvenilir Google eşleşmesi bulunamadı.`;
