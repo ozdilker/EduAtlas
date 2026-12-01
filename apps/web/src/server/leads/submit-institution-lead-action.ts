@@ -14,6 +14,7 @@ import { resolveLeadNotificationRecipient } from "@/server/notifications/resolve
 import { sendClaimInviteEmailAfterLead } from "@/server/notifications/send-claim-invite-email";
 import { getLeadRepository } from "@/server/owner/lead-repository";
 import { grantInstitutionContactUnlock } from "./contact-unlock-cookie";
+import { getLeadRateLimiter, readLeadClientKey } from "./lead-rate-limiter";
 import { leadSubmitFailureState, leadSubmitSuccessState } from "./lead-submit-result";
 
 /**
@@ -38,7 +39,7 @@ export async function submitInstitutionLeadAction(
       getNotificationService(),
     ]);
 
-    await submitLead(
+    const { rateLimitVerified } = await submitLead(
       {
         institutionId,
         parentName,
@@ -46,17 +47,21 @@ export async function submitInstitutionLeadAction(
         message,
         consentAccepted,
         honeypot,
+        clientKey: await readLeadClientKey(),
       },
       {
         institutionRepository,
         leadRepository,
+        rateLimiter: getLeadRateLimiter(),
         notificationService,
         resolveLeadRecipient: resolveLeadNotificationRecipient,
         sendClaimInviteEmail: sendClaimInviteEmailAfterLead,
       },
     );
 
-    const contactUnlocked = await grantInstitutionContactUnlock(institutionId);
+    // Never reveal contact channels unless the limiter vouched for this submission.
+    const contactUnlocked =
+      rateLimitVerified && (await grantInstitutionContactUnlock(institutionId));
     return leadSubmitSuccessState(contactUnlocked);
   } catch (error) {
     if (isLeadSpamRejectedError(error)) {

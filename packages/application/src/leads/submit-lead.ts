@@ -9,13 +9,14 @@ import {
 import type { InstitutionRepository } from "../institutions/institution-repository";
 import { emitLeadReceived } from "../notifications/emit-notification-events";
 import type { NotificationService } from "../notifications/notification-service";
-import { isLeadRateLimited, isLeadSpamSubmission } from "./abuse-guards";
+import { isLeadSpamSubmission } from "./abuse-guards";
 import {
   LeadInstitutionNotFoundError,
   LeadRateLimitedError,
   LeadSpamRejectedError,
   LeadValidationError,
 } from "./errors";
+import { buildLeadRateLimitKeys, type LeadRateLimiter } from "./lead-rate-limit";
 import type { LeadRepository } from "./lead-repository";
 
 export type LeadNotificationRecipient = {
@@ -35,7 +36,7 @@ export type SubmitLeadInput = {
   consentPolicyVersion?: string;
   /** Honeypot field — must stay empty (spam protection placeholder). */
   honeypot?: string;
-  /** Optional client key for future rate limiting. */
+  /** Client IP, used for rate limiting. */
   clientKey?: string;
   leadId?: string;
   now?: string;
@@ -43,11 +44,14 @@ export type SubmitLeadInput = {
 
 export type SubmitLeadResult = Readonly<{
   readonly lead: Lead;
+  /** True only when the limiter counted and accepted this submission against a client IP. */
+  readonly rateLimitVerified: boolean;
 }>;
 
 export type SubmitLeadDependencies = {
   leadRepository: LeadRepository;
   institutionRepository: InstitutionRepository;
+  rateLimiter?: LeadRateLimiter;
   /** Optional — when provided, emits Lead Received after successful save. */
   notificationService?: NotificationService;
   resolveLeadRecipient?: (institutionId: string) => Promise<LeadNotificationRecipient | null>;
@@ -71,16 +75,6 @@ export async function submitLead(
 ): Promise<SubmitLeadResult> {
   if (isLeadSpamSubmission({ honeypot: input.honeypot })) {
     throw new LeadSpamRejectedError();
-  }
-
-  if (
-    isLeadRateLimited({
-      institutionId: input.institutionId,
-      phone: input.phone,
-      clientKey: input.clientKey,
-    })
-  ) {
-    throw new LeadRateLimitedError();
   }
 
   if (!input.consentAccepted) {
@@ -123,6 +117,26 @@ export async function submitLead(
     );
   }
 
+  // Counted only for valid submissions. A limiter outage must not lose a parent's request,
+  // so the lead is kept and merely reported as unverified.
+  let rateLimitVerified = false;
+  if (deps.rateLimiter) {
+    let allowed = true;
+    try {
+      const keys = buildLeadRateLimitKeys({ clientKey: input.clientKey, phone: input.phone });
+      allowed = (await deps.rateLimiter.consume(keys, new Date(now))).allowed;
+      rateLimitVerified = allowed && keys.some((key) => key.scope === "ip");
+    } catch (error) {
+      console.warn(
+        "[eduatlas] lead rate limiter unavailable:",
+        error instanceof Error ? error.message : error,
+      );
+    }
+    if (!allowed) {
+      throw new LeadRateLimitedError();
+    }
+  }
+
   const saved = await deps.leadRepository.save(lead);
 
   if (deps.notificationService && deps.resolveLeadRecipient) {
@@ -151,7 +165,7 @@ export async function submitLead(
     }
   }
 
-  return Object.freeze({ lead: saved });
+  return Object.freeze({ lead: saved, rateLimitVerified });
 }
 
 function createLeadIdSuffix(): string {

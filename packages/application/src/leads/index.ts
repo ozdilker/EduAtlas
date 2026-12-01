@@ -1,7 +1,15 @@
+export { isLeadSpamSubmission } from "./abuse-guards";
 export {
-  isLeadRateLimited,
-  isLeadSpamSubmission,
-} from "./abuse-guards";
+  buildLeadRateLimitKeys,
+  createInMemoryLeadRateLimiter,
+  isOverLeadRateLimit,
+  LEAD_RATE_LIMIT_RULES,
+  type LeadRateLimiter,
+  type LeadRateLimitKey,
+  type LeadRateLimitRule,
+  type LeadRateLimitScope,
+  pruneLeadRateLimitHits,
+} from "./lead-rate-limit";
 export {
   isLeadNotFoundError,
   isLeadRateLimitedError,

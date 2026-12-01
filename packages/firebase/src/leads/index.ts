@@ -2,6 +2,10 @@ export {
   type FirestoreLeadDocument,
   LEADS_COLLECTION,
 } from "./firestore-lead-document";
+export {
+  createFirestoreLeadRateLimiter,
+  LEAD_RATE_LIMITS_COLLECTION,
+} from "./firestore-lead-rate-limiter";
 export { FirestoreLeadDocumentStore } from "./firestore-lead-document-store";
 export { FirestoreLeadMapper } from "./firestore-lead-mapper";
 export {

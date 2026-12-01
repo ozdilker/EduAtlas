@@ -419,7 +419,6 @@ export {
 } from "./institutions";
 export {
   isLeadNotFoundError,
-  isLeadRateLimited,
   isLeadRateLimitedError,
   isLeadSpamRejectedError,
   isLeadSpamSubmission,
