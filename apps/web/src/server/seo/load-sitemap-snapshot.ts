@@ -1,5 +1,5 @@
 import { assertOperationAllowed, isBillingProtectionError } from "@eduatlas/application";
-import { getInstitutionTypeSlug, InstitutionStatus } from "@eduatlas/domain";
+import { getInstitutionTypeSlug, type Institution, InstitutionStatus } from "@eduatlas/domain";
 import { resolveGeoLabels } from "@eduatlas/firebase/server";
 import {
   buildSitemapDocuments,
@@ -28,68 +28,96 @@ const SITEMAP_URLS_PER_FILE = 20_000;
 
 const SITEMAP_REVALIDATE_SECONDS = 3600;
 
-async function collectPublishedSitemapRefs(
-  repository: Awaited<ReturnType<typeof getInstitutionRepository>>,
-): Promise<SitemapInstitutionRef[]> {
-  if (typeof repository.listPublishedSitemapPage === "function") {
-    const refs: SitemapInstitutionRef[] = [];
-    let cursorId: string | null = null;
+/** Institution refs change slowly; caching them for a day bounds the full-catalog reads. */
+const SITEMAP_DATA_REVALIDATE_SECONDS = 86_400;
 
-    for (;;) {
-      const page = await repository.listPublishedSitemapPage({
-        pageSize: SITEMAP_PAGE_SIZE,
-        cursorId,
-      });
+type SitemapRefPage = Readonly<{
+  readonly refs: readonly SitemapInstitutionRef[];
+  readonly nextCursorId: string | null;
+}>;
 
-      for (const institution of page.items) {
-        const geo = resolveGeoLabels(
-          institution.location.cityId,
-          institution.location.districtId,
-        );
-        refs.push(
-          Object.freeze({
-            slug: institution.slug,
-            updatedAt: institution.updatedAt,
-            ...(institution.publishedAt ? { publishedAt: institution.publishedAt } : {}),
-            createdAt: institution.createdAt,
-            citySlug: geo.citySlug,
-            districtSlug: geo.districtSlug,
-            typeSlug: getInstitutionTypeSlug(institution.primaryType),
-          }),
-        );
-      }
+/** Thrown inside the cached loader so that an empty read is never stored. */
+class EmptySitemapPageError extends Error {}
 
-      if (!page.nextCursorId) {
-        break;
-      }
-      cursorId = page.nextCursorId;
-    }
-
-    return refs;
-  }
-
-  // Legacy adapters without sitemap paging — bounded list page (still prefer not listAll).
-  const page = await repository.list({
-    filters: { status: InstitutionStatus.Published },
-    page: 1,
-    pageSize: SITEMAP_PAGE_SIZE,
-  });
-
-  return page.items.map((institution) => {
-    const geo = resolveGeoLabels(institution.location.cityId, institution.location.districtId);
-    return Object.freeze({
-      slug: institution.slug,
-      updatedAt: institution.updatedAt,
-      ...(institution.publishedAt ? { publishedAt: institution.publishedAt } : {}),
-      createdAt: institution.createdAt,
-      citySlug: geo.citySlug,
-      districtSlug: geo.districtSlug,
-      typeSlug: getInstitutionTypeSlug(institution.primaryType),
-    });
+function toSitemapRef(institution: Institution): SitemapInstitutionRef {
+  const geo = resolveGeoLabels(institution.location.cityId, institution.location.districtId);
+  return Object.freeze({
+    slug: institution.slug,
+    updatedAt: institution.updatedAt,
+    ...(institution.publishedAt ? { publishedAt: institution.publishedAt } : {}),
+    createdAt: institution.createdAt,
+    citySlug: geo.citySlug,
+    districtSlug: geo.districtSlug,
+    typeSlug: getInstitutionTypeSlug(institution.primaryType),
   });
 }
 
-async function buildSitemapSnapshotUncached(): Promise<SitemapSnapshot> {
+async function readSitemapRefPage(cursorId: string | null): Promise<SitemapRefPage> {
+  const repository = await getInstitutionRepository();
+  let institutions: readonly Institution[];
+  let nextCursorId: string | null = null;
+
+  if (typeof repository.listPublishedSitemapPage === "function") {
+    const page = await repository.listPublishedSitemapPage({
+      pageSize: SITEMAP_PAGE_SIZE,
+      cursorId,
+    });
+    institutions = page.items;
+    nextCursorId = page.nextCursorId;
+  } else {
+    // Legacy adapters without sitemap paging — bounded list page (still prefer not listAll).
+    const page = await repository.list({
+      filters: { status: InstitutionStatus.Published },
+      page: 1,
+      pageSize: SITEMAP_PAGE_SIZE,
+    });
+    institutions = page.items;
+  }
+
+  // The repository answers with an empty store on quota errors, so never cache "nothing".
+  if (institutions.length === 0) {
+    throw new EmptySitemapPageError();
+  }
+
+  return { refs: institutions.map(toSitemapRef), nextCursorId };
+}
+
+/**
+ * Only small, plain JSON can go through unstable_cache: the result is serialised
+ * (a Map comes back as `{}`) and entries over 2MB are not stored. So refs are
+ * cached one page at a time and the snapshot, with its Maps, is derived outside.
+ */
+const loadSitemapRefPage = unstable_cache(readSitemapRefPage, ["eduatlas-sitemap-ref-page-v1"], {
+  revalidate: SITEMAP_DATA_REVALIDATE_SECONDS,
+  tags: ["sitemap"],
+});
+
+async function collectPublishedSitemapRefs(): Promise<SitemapInstitutionRef[]> {
+  const refs: SitemapInstitutionRef[] = [];
+  let cursorId: string | null = null;
+
+  do {
+    let page: SitemapRefPage;
+    try {
+      page = await loadSitemapRefPage(cursorId);
+    } catch (error) {
+      if (error instanceof EmptySitemapPageError) {
+        break;
+      }
+      throw error;
+    }
+    refs.push(...page.refs);
+    cursorId = page.nextCursorId;
+  } while (cursorId);
+
+  return refs;
+}
+
+/**
+ * Sitemap snapshot shared by the index and all child sitemap routes.
+ * The billing guard is checked on every call, so a state change applies at once.
+ */
+export async function loadSitemapSnapshot(): Promise<SitemapSnapshot> {
   const site = getSeoSiteConfig();
 
   try {
@@ -106,8 +134,7 @@ async function buildSitemapSnapshotUncached(): Promise<SitemapSnapshot> {
   }
 
   try {
-    const repository = await getInstitutionRepository();
-    const institutions = await collectPublishedSitemapRefs(repository);
+    const institutions = await collectPublishedSitemapRefs();
 
     return createSitemapSnapshot({
       siteUrl: site.siteUrl,
@@ -131,24 +158,13 @@ async function buildSitemapSnapshotUncached(): Promise<SitemapSnapshot> {
   }
 }
 
-/**
- * Cached sitemap snapshot — shared by index and all child sitemap routes.
- * Cache key v3: paginated published load via wrapped listPublishedSitemapPage.
- */
-export async function loadSitemapSnapshot(): Promise<SitemapSnapshot> {
-  return unstable_cache(buildSitemapSnapshotUncached, ["eduatlas-sitemap-snapshot-v3"], {
-    revalidate: SITEMAP_REVALIDATE_SECONDS,
-    tags: ["sitemap"],
-  })();
-}
-
 export type LoadedSitemapDocuments = Readonly<{
   readonly snapshot: SitemapSnapshot;
   readonly built: SitemapBuildResult;
 }>;
 
 /**
- * Builds index children + urlsets from the cached snapshot (no extra Firestore reads).
+ * Builds index children + urlsets; Firestore is only read for uncached ref pages.
  */
 export async function loadSitemapDocuments(): Promise<LoadedSitemapDocuments> {
   const snapshot = await loadSitemapSnapshot();
