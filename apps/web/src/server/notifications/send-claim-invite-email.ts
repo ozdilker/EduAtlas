@@ -6,7 +6,7 @@ import {
   type ClaimInviteEmailRateLimitStore,
   type MailDeliveryLogRepository,
 } from "@eduatlas/application";
-import type { Institution, Lead } from "@eduatlas/domain";
+import { type Institution, institutionIdAsString, type Lead } from "@eduatlas/domain";
 import {
   getFirebaseServerEnv,
   isFirebaseAdminCertConfigured,
@@ -17,6 +17,7 @@ import {
   createFirestoreMailDeliveryLogRepository,
   getAdminFirestore,
 } from "@eduatlas/firebase/server";
+import { getOwnerBindingRepository } from "../auth/owner-binding";
 import { getEmailService } from "@/server/notifications/repository";
 import { getClaimInviteTokenRepository } from "@/server/claims/claim-invite-token-repository";
 import { getSeoSiteConfig } from "@/lib/seo-site";
@@ -66,6 +67,14 @@ export async function sendClaimInviteEmailAfterLead(input: {
   lead: Lead;
   institution: Institution;
 }): Promise<void> {
+  // A claimed institution's owner is told about the lead directly; never invite them to claim.
+  const owner = await getOwnerBindingRepository().findApprovedByInstitutionId(
+    institutionIdAsString(input.institution.id),
+  );
+  if (owner) {
+    return;
+  }
+
   const [emailService, claimInviteTokenRepository, mailDeliveryLogRepository, rateLimitStore] =
     await Promise.all([
       getEmailService(),
