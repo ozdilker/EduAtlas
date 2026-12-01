@@ -3,9 +3,9 @@ export {
   type BillingEntitlementKey,
   type EntitlementMap,
   type EntitlementValue,
-  type LeadVisibility,
   entitlementFlag,
   entitlementNumber,
+  type LeadVisibility,
   resolveLeadVisibility,
 } from "./entitlements";
 export {
@@ -15,25 +15,31 @@ export {
   maskPhone,
 } from "./mask-lead-pii";
 export {
+  type CreatePaymentOrderInput,
+  createMerchantOid,
+  createPaymentOrder,
+  type PaymentOrder,
+  PaymentOrderStatus,
+} from "./payment-order";
+export {
   type BillingPlan,
   type BillingPlanCode,
   type CreateBillingPlanInput,
-  DefaultBillingPlanCode,
   createBillingPlan,
+  DefaultBillingPlanCode,
 } from "./plan";
+export { resolveInstitutionPremiumFlag } from "./premium-flag";
 export {
   BillingPeriod,
   type CreateInstitutionSubscriptionInput,
-  type InstitutionSubscription,
-  SubscriptionStatus,
   createInstitutionSubscription,
+  type InstitutionSubscription,
   isSubscriptionEntitled,
+  isTimestampInFuture,
+  SubscriptionStatus,
 } from "./subscription";
 export {
-  type CreatePaymentOrderInput,
-  type PaymentOrder,
-  PaymentOrderStatus,
-  createMerchantOid,
-  createPaymentOrder,
-} from "./payment-order";
-export { computeSubscriptionPeriodEnd } from "./subscription-period";
+  addUtcDays,
+  computeSubscriptionPeriodEnd,
+  resolveRenewalPeriodStart,
+} from "./subscription-period";

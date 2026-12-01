@@ -1,8 +1,10 @@
 import type {
   BillingPlanRepository,
   InstitutionSubscriptionRepository,
+  PaymentFulfillmentRepository,
   PaymentOrderRepository,
 } from "@eduatlas/application";
+import { createInMemoryPaymentFulfillment } from "@eduatlas/application";
 import {
   getFirebaseServerEnv,
   isFirebaseAdminCertConfigured,
@@ -22,6 +24,7 @@ import {
   buildDefaultBillingPlans,
   createFirestoreBillingPlanRepository,
   createFirestoreInstitutionSubscriptionRepository,
+  createFirestorePaymentFulfillmentRepository,
   createFirestorePaymentOrderRepository,
   getAdminFirestore,
 } from "@eduatlas/firebase/server";
@@ -29,6 +32,7 @@ import {
 let planRepoPromise: Promise<BillingPlanRepository> | undefined;
 let subscriptionRepoPromise: Promise<InstitutionSubscriptionRepository> | undefined;
 let paymentOrderRepoPromise: Promise<PaymentOrderRepository> | undefined;
+let fulfillmentRepoPromise: Promise<PaymentFulfillmentRepository> | undefined;
 
 function canUseFirebaseBackend(): boolean {
   const env = getFirebaseServerEnv();
@@ -124,10 +128,22 @@ export function getPaymentOrderRepository(): Promise<PaymentOrderRepository> {
   return paymentOrderRepoPromise;
 }
 
+export function getPaymentFulfillmentRepository(): Promise<PaymentFulfillmentRepository> {
+  if (!fulfillmentRepoPromise) {
+    fulfillmentRepoPromise = Promise.resolve(
+      canUseFirebaseBackend()
+        ? createFirestorePaymentFulfillmentRepository(getAdminFirestore())
+        : createInMemoryPaymentFulfillment(),
+    );
+  }
+  return fulfillmentRepoPromise;
+}
+
 export function resetBillingRepositoriesForTests(): void {
   planRepoPromise = undefined;
   subscriptionRepoPromise = undefined;
   paymentOrderRepoPromise = undefined;
+  fulfillmentRepoPromise = undefined;
 }
 
 /** Ensure seed plans exist (idempotent upsert). */

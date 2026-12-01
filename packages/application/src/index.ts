@@ -41,7 +41,14 @@ export {
 } from "./ai-workforce";
 export {
   type BillingPlanRepository,
+  buildPaidSubscriptionState,
   buildPaytrGetTokenHash,
+  createInMemoryPaymentFulfillment,
+  type FulfillPaidOrderInput,
+  type FulfillPaidOrderResult,
+  type MarkOrderFailedInput,
+  type MarkOrderFailedResult,
+  type PaymentFulfillmentRepository,
   buildPaytrUserBasket,
   defaultFreePlan,
   type HandlePaytrNotificationDeps,

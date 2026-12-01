@@ -1,6 +1,16 @@
 export type { BillingPlanRepository } from "./billing-plan-repository";
 export type { InstitutionSubscriptionRepository } from "./subscription-repository";
 export type { PaymentOrderRepository } from "./payment-order-repository";
+export { createInMemoryPaymentFulfillment } from "./in-memory-payment-fulfillment";
+export {
+  type BuiltPaidSubscription,
+  buildPaidSubscriptionState,
+  type FulfillPaidOrderInput,
+  type FulfillPaidOrderResult,
+  type MarkOrderFailedInput,
+  type MarkOrderFailedResult,
+  type PaymentFulfillmentRepository,
+} from "./payment-fulfillment-repository";
 export {
   defaultFreePlan,
   type InstitutionBillingAccess,

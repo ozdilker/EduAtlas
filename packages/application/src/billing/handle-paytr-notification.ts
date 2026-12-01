@@ -1,12 +1,5 @@
-import {
-  computeSubscriptionPeriodEnd,
-  createInstitutionSubscription,
-  createPaymentOrder,
-  PaymentOrderStatus,
-  SubscriptionStatus,
-  type PaymentOrder,
-} from "@eduatlas/domain";
-import type { InstitutionSubscriptionRepository } from "./subscription-repository";
+import { PaymentOrderStatus } from "@eduatlas/domain";
+import type { PaymentFulfillmentRepository } from "./payment-fulfillment-repository";
 import type { PaymentOrderRepository } from "./payment-order-repository";
 import { verifyPaytrNotificationHash } from "./paytr-crypto";
 
@@ -27,34 +20,10 @@ export type HandlePaytrNotificationInput = {
 };
 
 export type HandlePaytrNotificationDeps = {
-  readonly paymentOrders: PaymentOrderRepository;
-  readonly subscriptions: InstitutionSubscriptionRepository;
+  readonly fulfillment: PaymentFulfillmentRepository;
+  /** Optional pre-check only; transactional fulfillment re-reads the order. */
+  readonly paymentOrders?: PaymentOrderRepository;
 };
-
-function withOrderUpdates(
-  order: PaymentOrder,
-  updates: {
-    status: (typeof PaymentOrderStatus)[keyof typeof PaymentOrderStatus];
-    paytrStatus: string;
-    totalAmountKurus?: number;
-    updatedAt: string;
-  },
-): PaymentOrder {
-  return createPaymentOrder({
-    merchantOid: order.merchantOid,
-    institutionId: order.institutionId,
-    planCode: order.planCode,
-    billingPeriod: order.billingPeriod,
-    amountTry: order.amountTry,
-    status: updates.status,
-    paytrStatus: updates.paytrStatus,
-    ...(typeof updates.totalAmountKurus === "number"
-      ? { totalAmountKurus: updates.totalAmountKurus }
-      : {}),
-    createdAt: order.createdAt,
-    updatedAt: updates.updatedAt,
-  });
-}
 
 export async function handlePaytrNotification(
   input: HandlePaytrNotificationInput,
@@ -73,54 +42,44 @@ export async function handlePaytrNotification(
     return { kind: "bad_hash" };
   }
 
-  const order = await deps.paymentOrders.getByMerchantOid(input.merchantOid);
-  if (!order) return { kind: "order_not_found" };
-
-  if (order.status === PaymentOrderStatus.Paid) {
-    return { kind: "ok" };
-  }
-
   const now = input.now ?? new Date();
-  const nowIso = now.toISOString();
   const totalAmountKurus = Number.parseInt(input.totalAmount, 10);
 
   if (input.status === "success") {
-    if (totalAmountKurus !== order.amountKurus) {
+    if (!Number.isFinite(totalAmountKurus)) {
       return { kind: "amount_mismatch" };
     }
-    await deps.paymentOrders.save(
-      withOrderUpdates(order, {
-        status: PaymentOrderStatus.Paid,
-        paytrStatus: input.status,
-        totalAmountKurus,
-        updatedAt: nowIso,
-      }),
-    );
-    const periodEnd = computeSubscriptionPeriodEnd(now, order.billingPeriod);
-    await deps.subscriptions.save(
-      createInstitutionSubscription({
-        id: order.institutionId,
-        institutionId: order.institutionId,
-        planCode: order.planCode,
-        status: SubscriptionStatus.Active,
-        billingPeriod: order.billingPeriod,
-        currentPeriodStart: nowIso,
-        currentPeriodEnd: periodEnd.toISOString(),
-        paymentProvider: "paytr",
-        externalSubscriptionId: order.merchantOid,
-        updatedAt: nowIso,
-      }),
-    );
-    return { kind: "ok" };
+    const result = await deps.fulfillment.fulfillPaidOrder({
+      merchantOid: input.merchantOid,
+      totalAmountKurus,
+      paytrStatus: input.status,
+      now,
+    });
+    if (result.kind === "already_paid" || result.kind === "ok") {
+      return { kind: "ok" };
+    }
+    if (result.kind === "order_not_found") {
+      return { kind: "order_not_found" };
+    }
+    return { kind: "amount_mismatch" };
   }
 
-  await deps.paymentOrders.save(
-    withOrderUpdates(order, {
-      status: PaymentOrderStatus.Failed,
-      paytrStatus: input.status,
-      ...(Number.isFinite(totalAmountKurus) ? { totalAmountKurus } : {}),
-      updatedAt: nowIso,
-    }),
-  );
+  if (deps.paymentOrders) {
+    const order = await deps.paymentOrders.getByMerchantOid(input.merchantOid);
+    if (!order) return { kind: "order_not_found" };
+    if (order.status === PaymentOrderStatus.Paid) {
+      return { kind: "ok" };
+    }
+  }
+
+  const failed = await deps.fulfillment.markOrderFailed({
+    merchantOid: input.merchantOid,
+    paytrStatus: input.status,
+    ...(Number.isFinite(totalAmountKurus) ? { totalAmountKurus } : {}),
+    now,
+  });
+  if (failed.kind === "order_not_found") {
+    return { kind: "order_not_found" };
+  }
   return { kind: "ok" };
 }

@@ -491,6 +491,8 @@ export {
   maskPersonName,
   maskPhone,
   resolveLeadVisibility,
+  resolveInstitutionPremiumFlag,
+  resolveRenewalPeriodStart,
 } from "./billing";
 export {
   CampaignChannel,

@@ -1,7 +1,7 @@
 import type { InstitutionSubscriptionRepository } from "@eduatlas/application";
 import {
-  createInstitutionSubscription,
   type BillingPeriod,
+  createInstitutionSubscription,
   type InstitutionSubscription,
   type SubscriptionStatus,
 } from "@eduatlas/domain";
@@ -10,7 +10,7 @@ import { countFirestoreRead, countFirestoreWrite } from "../monitoring/firestore
 
 export const INSTITUTION_SUBSCRIPTIONS_COLLECTION = "institution_subscriptions";
 
-type FirestoreSubscriptionDocument = {
+export type FirestoreSubscriptionDocument = {
   institutionId: string;
   planCode: string;
   status: string;
@@ -21,10 +21,16 @@ type FirestoreSubscriptionDocument = {
   canceledAt?: string;
   paymentProvider: string;
   externalSubscriptionId?: string;
+  grantReason?: string;
+  grantedByAdminId?: string;
+  grantedAt?: string;
   updatedAt: string;
 };
 
-function fromDocument(id: string, data: FirestoreSubscriptionDocument): InstitutionSubscription {
+export function institutionSubscriptionFromDocument(
+  id: string,
+  data: FirestoreSubscriptionDocument,
+): InstitutionSubscription {
   return createInstitutionSubscription({
     id,
     institutionId: data.institutionId,
@@ -37,11 +43,16 @@ function fromDocument(id: string, data: FirestoreSubscriptionDocument): Institut
     canceledAt: data.canceledAt,
     paymentProvider: data.paymentProvider,
     externalSubscriptionId: data.externalSubscriptionId,
+    grantReason: data.grantReason,
+    grantedByAdminId: data.grantedByAdminId,
+    grantedAt: data.grantedAt,
     updatedAt: data.updatedAt,
   });
 }
 
-function toDocument(sub: InstitutionSubscription): FirestoreSubscriptionDocument {
+export function institutionSubscriptionToDocument(
+  sub: InstitutionSubscription,
+): FirestoreSubscriptionDocument {
   return {
     institutionId: sub.institutionId,
     planCode: sub.planCode,
@@ -52,9 +63,10 @@ function toDocument(sub: InstitutionSubscription): FirestoreSubscriptionDocument
     ...(sub.currentPeriodEnd ? { currentPeriodEnd: sub.currentPeriodEnd } : {}),
     ...(sub.canceledAt ? { canceledAt: sub.canceledAt } : {}),
     paymentProvider: sub.paymentProvider,
-    ...(sub.externalSubscriptionId
-      ? { externalSubscriptionId: sub.externalSubscriptionId }
-      : {}),
+    ...(sub.externalSubscriptionId ? { externalSubscriptionId: sub.externalSubscriptionId } : {}),
+    ...(sub.grantReason ? { grantReason: sub.grantReason } : {}),
+    ...(sub.grantedByAdminId ? { grantedByAdminId: sub.grantedByAdminId } : {}),
+    ...(sub.grantedAt ? { grantedAt: sub.grantedAt } : {}),
     updatedAt: sub.updatedAt,
   };
 }
@@ -78,19 +90,24 @@ export class FirestoreInstitutionSubscriptionRepository
     // Prefer doc id = institutionId for O(1); fall back to query.
     const direct = await this.collection().doc(id).get();
     if (direct.exists) {
-      return fromDocument(direct.id, direct.data() as FirestoreSubscriptionDocument);
+      return institutionSubscriptionFromDocument(
+        direct.id,
+        direct.data() as FirestoreSubscriptionDocument,
+      );
     }
     countFirestoreRead();
     const snap = await this.collection().where("institutionId", "==", id).limit(1).get();
     const doc = snap.docs[0];
     if (!doc) return null;
-    return fromDocument(doc.id, doc.data() as FirestoreSubscriptionDocument);
+    return institutionSubscriptionFromDocument(doc.id, doc.data() as FirestoreSubscriptionDocument);
   }
 
   async save(subscription: InstitutionSubscription): Promise<InstitutionSubscription> {
     countFirestoreWrite();
     const docId = subscription.id || subscription.institutionId;
-    await this.collection().doc(docId).set(toDocument(subscription), { merge: false });
+    await this.collection()
+      .doc(docId)
+      .set(institutionSubscriptionToDocument(subscription), { merge: false });
     return subscription;
   }
 }

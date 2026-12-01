@@ -2,7 +2,7 @@ import { handlePaytrNotification } from "@eduatlas/application";
 import { NextResponse } from "next/server";
 import { getPaytrEnv, isPaytrConfigured } from "@/server/billing/paytr-env";
 import {
-  getInstitutionSubscriptionRepository,
+  getPaymentFulfillmentRepository,
   getPaymentOrderRepository,
 } from "@/server/billing/repository";
 
@@ -37,9 +37,9 @@ export async function POST(request: Request) {
   }
 
   const env = getPaytrEnv();
-  const [paymentOrders, subscriptions] = await Promise.all([
+  const [fulfillment, paymentOrders] = await Promise.all([
+    getPaymentFulfillmentRepository(),
     getPaymentOrderRepository(),
-    getInstitutionSubscriptionRepository(),
   ]);
 
   const result = await handlePaytrNotification(
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       merchantSalt: env.merchantSalt,
       merchantKey: env.merchantKey,
     },
-    { paymentOrders, subscriptions },
+    { fulfillment, paymentOrders },
   );
 
   if (result.kind === "ok") {

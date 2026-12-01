@@ -25,6 +25,7 @@ export {
   buildDefaultBillingPlans,
   createFirestoreBillingPlanRepository,
   createFirestoreInstitutionSubscriptionRepository,
+  createFirestorePaymentFulfillmentRepository,
   createFirestorePaymentOrderRepository,
   FirestoreBillingPlanRepository,
   FirestoreInstitutionSubscriptionRepository,

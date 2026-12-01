@@ -8,8 +8,7 @@ export const SubscriptionStatus = {
   Expired: "expired",
 } as const;
 
-export type SubscriptionStatus =
-  (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus];
+export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus];
 
 export const BillingPeriod = {
   Monthly: "monthly",
@@ -30,6 +29,10 @@ export type InstitutionSubscription = Readonly<{
   readonly canceledAt?: string;
   readonly paymentProvider: string;
   readonly externalSubscriptionId?: string;
+  /** Optional admin promo/gift audit fields (not a payment order). */
+  readonly grantReason?: string;
+  readonly grantedByAdminId?: string;
+  readonly grantedAt?: string;
   readonly updatedAt: string;
 }>;
 
@@ -45,6 +48,9 @@ export type CreateInstitutionSubscriptionInput = {
   readonly canceledAt?: string;
   readonly paymentProvider?: string;
   readonly externalSubscriptionId?: string;
+  readonly grantReason?: string;
+  readonly grantedByAdminId?: string;
+  readonly grantedAt?: string;
   readonly updatedAt?: string;
 };
 
@@ -73,19 +79,35 @@ export function createInstitutionSubscription(
     ...(input.externalSubscriptionId?.trim()
       ? { externalSubscriptionId: input.externalSubscriptionId.trim() }
       : {}),
+    ...(input.grantReason?.trim() ? { grantReason: input.grantReason.trim() } : {}),
+    ...(input.grantedByAdminId?.trim() ? { grantedByAdminId: input.grantedByAdminId.trim() } : {}),
+    ...(input.grantedAt?.trim() ? { grantedAt: input.grantedAt.trim() } : {}),
     updatedAt: input.updatedAt ?? new Date().toISOString(),
   });
 }
 
+/** True when the ISO timestamp parses and is strictly after `now`. */
+export function isTimestampInFuture(value: string | null | undefined, now: Date): boolean {
+  if (!value?.trim()) return false;
+  const ms = Date.parse(value.trim());
+  if (!Number.isFinite(ms)) return false;
+  return ms > now.getTime();
+}
+
+/**
+ * Whether the subscription currently grants paid/trial entitlements.
+ * Active requires a future currentPeriodEnd; trialing requires a future trialEndsAt.
+ */
 export function isSubscriptionEntitled(
   subscription: InstitutionSubscription | null | undefined,
   now = new Date(),
 ): boolean {
   if (!subscription) return false;
-  if (subscription.status === SubscriptionStatus.Active) return true;
+  if (subscription.status === SubscriptionStatus.Active) {
+    return isTimestampInFuture(subscription.currentPeriodEnd, now);
+  }
   if (subscription.status === SubscriptionStatus.Trialing) {
-    if (!subscription.trialEndsAt) return true;
-    return new Date(subscription.trialEndsAt).getTime() > now.getTime();
+    return isTimestampInFuture(subscription.trialEndsAt, now);
   }
   return false;
 }

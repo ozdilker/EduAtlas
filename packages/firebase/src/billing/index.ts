@@ -9,6 +9,10 @@ export {
   INSTITUTION_SUBSCRIPTIONS_COLLECTION,
 } from "./firestore-institution-subscription-repository";
 export {
+  createFirestorePaymentFulfillmentRepository,
+  FirestorePaymentFulfillmentRepository,
+} from "./firestore-payment-fulfillment";
+export {
   createFirestorePaymentOrderRepository,
   FirestorePaymentOrderRepository,
   PAYMENT_ORDERS_COLLECTION,
