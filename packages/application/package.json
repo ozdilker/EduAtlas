@@ -18,6 +18,7 @@
     "./leads": "./src/leads/index.ts",
     "./media": "./src/media/index.ts",
     "./notifications": "./src/notifications/index.ts",
+    "./seo": "./src/seo/index.ts",
     "./site": "./src/site/index.ts"
   },
   "types": "./src/index.ts",

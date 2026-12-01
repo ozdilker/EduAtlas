@@ -162,6 +162,7 @@ export type AdminSeoDashboardProps = {
   taskAction?: (formData: FormData) => Promise<void>;
   currentAdminUid?: string;
   statusMessage?: string;
+  refreshAction?: (formData: FormData) => Promise<void>;
 };
 
 function activeOnly(rows: readonly AdminSeoActionItem[]): readonly AdminSeoActionItem[] {
@@ -381,6 +382,7 @@ export function AdminSeoDashboard({
   taskAction,
   currentAdminUid,
   statusMessage,
+  refreshAction,
 }: AdminSeoDashboardProps) {
   return (
     <AdminShell activeNavId="seo" navItems={buildAdminNavItems()}>
@@ -400,6 +402,12 @@ export function AdminSeoDashboard({
         <p className="ea-admin-notice" role="status">
           {statusMessage}
         </p>
+      ) : null}
+
+      {refreshAction ? (
+        <form action={refreshAction}>
+          <button type="submit">Verileri yenile</button>
+        </form>
       ) : null}
 
       <SearchedInstitutionsSection data={data} />
