@@ -184,8 +184,12 @@ export class FirestoreInstitutionRepository
       startAfterId: input.cursorId ?? null,
     });
 
+    // No private-contact hydration: sitemaps only need URL fields, and the lookup
+    // costs one extra read per institution across the whole catalog.
     return Object.freeze({
-      items: Object.freeze(await this.mapRecords(page.records)),
+      items: Object.freeze(
+        page.records.map((record) => FirestoreInstitutionMapper.toDomain(record.id, record.data)),
+      ),
       nextCursorId: page.nextCursorId,
     });
   }

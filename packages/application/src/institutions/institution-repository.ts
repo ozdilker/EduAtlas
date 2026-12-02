@@ -88,6 +88,7 @@ export interface InstitutionRepository {
   /**
    * Optional: sitemap snapshot paging by documentId (published only).
    * Must not call listAll. Prefer pageSize ≤ 1000 and iterate cursors.
+   * Items carry no private contact channels: do not use them for contact data.
    */
   listPublishedSitemapPage?(input: {
     pageSize: number;

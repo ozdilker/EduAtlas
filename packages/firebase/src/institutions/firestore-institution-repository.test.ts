@@ -644,6 +644,23 @@ describe("FirestoreInstitutionRepository contract", () => {
     expect(listAllSpy).not.toHaveBeenCalled();
   });
 
+  it("listPublishedSitemapPage never reads private contacts", async () => {
+    const store = new InMemoryInstitutionDocumentStore();
+    const getByInstitutionIds = vi.fn(async () => new Map());
+    const repo = new FirestoreInstitutionRepository({
+      store,
+      privateContactRepository: { getByInstitutionIds } as never,
+    });
+    await new FirestoreInstitutionRepository({ store }).save(
+      buildInstitution({ id: "a", slug: "a-okul", name: "A Okul", qualityScore: 50 }),
+    );
+
+    const page = await repo.listPublishedSitemapPage({ pageSize: 10 });
+
+    expect(page.items.map((item) => item.slug)).toEqual(["a-okul"]);
+    expect(getByInstitutionIds).not.toHaveBeenCalled();
+  });
+
   it("listRelatedPublishedByCity returns at most limit published rows ordered by quality", async () => {
     const store = new InMemoryInstitutionDocumentStore();
     const listSpy = vi.spyOn(store, "listByCityId");
