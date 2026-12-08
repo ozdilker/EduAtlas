@@ -7,6 +7,7 @@ import {
 } from "@eduatlas/application";
 import type { ClaimFormActionState } from "@eduatlas/ui";
 import { getInstitutionRepository } from "@/server/institutions/repository";
+import { notifyOperatorAboutClaim } from "@/server/notifications/notify-operator";
 import { getNotificationService } from "@/server/notifications/repository";
 import { getClaimInviteTokenRepository } from "./claim-invite-token-repository";
 import { getClaimRequestRepository } from "./claim-request-repository";
@@ -41,7 +42,7 @@ export async function submitClaimInviteAction(
       getClaimInviteTokenRepository(),
     ]);
 
-    await submitClaimRequest(
+    const { claimRequest } = await submitClaimRequest(
       {
         institutionId,
         applicantName,
@@ -60,6 +61,7 @@ export async function submitClaimInviteAction(
         claimInviteTokenRepository,
       },
     );
+    await notifyOperatorAboutClaim(claimRequest);
 
     return {
       ok: true,

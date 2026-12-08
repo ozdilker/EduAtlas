@@ -57,6 +57,11 @@ export {
   sendAdminLeadAlertEmail,
 } from "./send-admin-lead-alert-email";
 export {
+  type OperatorAlert,
+  type SendOperatorAlertEmailInput,
+  sendOperatorAlertEmail,
+} from "./send-operator-alert-email";
+export {
   createInMemoryProfileCompletionMailStore,
   type ProfileCompletionMailStore,
   sendProfileCompletionEmail,

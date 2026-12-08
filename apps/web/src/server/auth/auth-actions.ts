@@ -16,6 +16,7 @@ import { AppRole } from "@eduatlas/domain";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSeoSiteConfig } from "@/lib/seo-site";
+import { notifyOperator } from "../notifications/notify-operator";
 import { getNotificationService } from "../notifications/repository";
 import { getAuthenticationService } from "./authentication-service";
 import {
@@ -158,7 +159,7 @@ export async function registerAction(
 
   try {
     const notificationService = await getNotificationService();
-    await signUpWithEmailPassword(
+    const { signIn } = await signUpWithEmailPassword(
       { email, password, displayName, role },
       {
         authenticationService: getAuthenticationService(),
@@ -166,6 +167,14 @@ export async function registerAction(
         siteBaseUrl: getSeoSiteConfig().siteUrl,
       },
     );
+    if (role === "owner") {
+      await notifyOperator({
+        kind: "institution_account",
+        accountId: signIn.user.uid,
+        name: displayName.trim() || signIn.user.email || email.trim(),
+        email: signIn.user.email || email.trim(),
+      });
+    }
     redirect(`${loginPath}?notice=verify_email&next=${encodeURIComponent(next)}`);
   } catch (error) {
     if (isRedirectError(error)) {
