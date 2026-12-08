@@ -1728,3 +1728,52 @@
     width: 100%;
   }
 }
+
+/* Section tabs on /admin/seo */
+.ea-admin-seo-tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ea-space-1) var(--ea-space-2);
+  margin-bottom: var(--ea-space-4);
+  border-bottom: 1px solid var(--ea-color-border);
+}
+
+.ea-admin-seo-tabs__tab {
+  padding: var(--ea-space-2) var(--ea-space-3);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--ea-color-text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ea-admin-seo-tabs__tab:hover {
+  color: var(--ea-color-text);
+}
+
+.ea-admin-seo-tabs__tab[aria-selected="true"] {
+  border-bottom-color: var(--ea-color-brand-600);
+  color: var(--ea-color-text);
+}
+
+.ea-admin-seo-tabs__tab:focus-visible {
+  outline: 2px solid var(--ea-color-brand-600);
+  outline-offset: -2px;
+}
+
+.ea-admin-seo-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ea-space-2) var(--ea-space-4);
+  margin-bottom: var(--ea-space-2);
+  font-size: 0.875rem;
+}
+
+.ea-admin-seo-filter p {
+  margin: 0;
+  font-weight: 600;
+}

@@ -551,6 +551,9 @@ export {
   type SendInstitutionClaimInviteEmailInput,
   type SendInstitutionClaimInviteEmailResult,
   sendInstitutionClaimInviteEmail,
+  MAIL_NOTIFICATION_KIND_ADMIN_LEAD_ALERT,
+  type SendAdminLeadAlertEmailInput,
+  sendAdminLeadAlertEmail,
 } from "./notifications";
 export {
   applyMailTokens,

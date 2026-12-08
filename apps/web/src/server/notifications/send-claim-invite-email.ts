@@ -2,6 +2,7 @@ import {
   createInMemoryClaimInviteEmailRateLimitStore,
   createInMemoryMailDeliveryLogRepository,
   EDUATLAS_MAIL_FROM_DEFAULT,
+  sendAdminLeadAlertEmail,
   sendInstitutionClaimInviteEmail,
   type ClaimInviteEmailRateLimitStore,
   type MailDeliveryLogRepository,
@@ -62,6 +63,8 @@ export function getClaimInviteEmailRateLimitStore(): Promise<ClaimInviteEmailRat
 /**
  * Fail-open claim-invite sender wired for submitLead.
  * From address is always info@eduatlas.com (override via EDUATLAS_MAIL_FROM).
+ * When the institution cannot be e-mailed, the request goes to the operator mailbox
+ * (EDUATLAS_LEAD_ALERT_EMAIL, otherwise the SMTP account itself).
  */
 export async function sendClaimInviteEmailAfterLead(input: {
   lead: Lead;
@@ -86,7 +89,7 @@ export async function sendClaimInviteEmailAfterLead(input: {
   const site = getSeoSiteConfig();
   const mailFrom = process.env.EDUATLAS_MAIL_FROM?.trim() || EDUATLAS_MAIL_FROM_DEFAULT;
 
-  await sendInstitutionClaimInviteEmail(
+  const invite = await sendInstitutionClaimInviteEmail(
     {
       lead: input.lead,
       institution: input.institution,
@@ -99,5 +102,21 @@ export async function sendClaimInviteEmailAfterLead(input: {
       mailDeliveryLogRepository,
       rateLimitStore,
     },
+  );
+
+  const missingEmail = invite.skipReason === "missing_institution_email";
+  if (!missingEmail && invite.status !== "failed") {
+    return;
+  }
+  await sendAdminLeadAlertEmail(
+    {
+      lead: input.lead,
+      institution: input.institution,
+      to: process.env.EDUATLAS_LEAD_ALERT_EMAIL?.trim() || process.env.SMTP_USER?.trim() || "",
+      reason: missingEmail ? "missing_institution_email" : "institution_mail_failed",
+      siteBaseUrl: site.siteUrl,
+      mailFrom,
+    },
+    { emailService, mailDeliveryLogRepository },
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { buildAdminNavItems } from "./admin-nav";
 import { AdminSeoRefreshButton } from "./admin-seo-refresh-button";
+import { type AdminSeoTab, AdminSeoTabs } from "./admin-seo-tabs";
 import { AdminShell } from "./admin-shell";
 import { AdminSeoTaskSubmitButton } from "./admin-seo-task-submit-button";
 
@@ -288,14 +289,17 @@ function InstitutionMailLink({
   name: string;
   profileHref: string;
 }) {
-  return <a href={institutionOutreachMailto({ email, name, profileHref })}>E-posta Gönder</a>;
+  const address = email?.trim();
+  if (!address) return <span className="ea-admin-muted">E-posta yok</span>;
+  return <a href={institutionOutreachMailto({ email: address, name, profileHref })}>{address}</a>;
 }
 
 function SearchedInstitutionsSection({ data }: { data: AdminSeoDashboardViewData }) {
-  const paging = useSeoPagination(
-    data.topSearchedInstitutions,
-    data.topSearchedInstitutions.map((row) => row.institutionId).join("\n"),
-  );
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const all = data.topSearchedInstitutions;
+  const withEmail = all.filter((row) => row.email?.trim()).length;
+  const rows = onlyMissing ? all.filter((row) => !row.email?.trim()) : all;
+  const paging = useSeoPagination(rows, rows.map((row) => row.institutionId).join("\n"));
   return (
     <section aria-labelledby="admin-seo-searched-heading">
       <h2 id="admin-seo-searched-heading" className="ea-admin-section-title">
@@ -311,6 +315,17 @@ function SearchedInstitutionsSection({ data }: { data: AdminSeoDashboardViewData
         <p className="ea-admin-muted">{data.emptyStateMessage}</p>
       ) : (
         <>
+        <div className="ea-admin-seo-filter">
+          <p>{`${formatInt(all.length)} kurumun ${formatInt(withEmail)} tanesinde e-posta var`}</p>
+          <label>
+            <input
+              type="checkbox"
+              checked={onlyMissing}
+              onChange={(event) => setOnlyMissing(event.target.checked)}
+            />{" "}
+            Yalnızca e-postası olmayanlar
+          </label>
+        </div>
         <div className="ea-admin-table-wrap">
           <table className="ea-admin-table">
             <thead>
@@ -385,6 +400,334 @@ export function AdminSeoDashboard({
   statusMessage,
   refreshAction,
 }: AdminSeoDashboardProps) {
+  const gscTabs: readonly AdminSeoTab[] = data.hasSnapshot
+    ? [
+        {
+          id: "summary",
+          label: "SEO özeti",
+          content: (
+            <section aria-labelledby="admin-seo-summary-heading">
+              <h2 id="admin-seo-summary-heading" className="ea-admin-section-title">
+                SEO özeti
+              </h2>
+              {data.dateRangeLabel ? (
+                <p className="ea-admin-muted">Dönem: {data.dateRangeLabel}</p>
+              ) : null}
+              <ul className="ea-admin-stats__grid">
+                <li>
+                  <article className="ea-admin-stat">
+                    <h3>Tıklamalar</h3>
+                    <p className="ea-admin-stat__value">{data.summary?.clicksLabel}</p>
+                  </article>
+                </li>
+                <li>
+                  <article className="ea-admin-stat">
+                    <h3>Gösterimler</h3>
+                    <p className="ea-admin-stat__value">{data.summary?.impressionsLabel}</p>
+                  </article>
+                </li>
+                <li>
+                  <article className="ea-admin-stat">
+                    <h3>CTR</h3>
+                    <p className="ea-admin-stat__value">{data.summary?.ctrLabel}</p>
+                  </article>
+                </li>
+                <li>
+                  <article className="ea-admin-stat">
+                    <h3>Ortalama konum</h3>
+                    <p className="ea-admin-stat__value">{data.summary?.positionLabel}</p>
+                  </article>
+                </li>
+              </ul>
+              <p className="ea-admin-muted">
+                Önceki dönem karşılaştırması bu sürümde yok (snapshot tek dönem).
+              </p>
+            </section>
+          ),
+        },
+        {
+          id: "pages",
+          label: "Kurum sayfaları",
+          content: (
+            <section aria-labelledby="admin-seo-pages-heading">
+              <h2 id="admin-seo-pages-heading" className="ea-admin-section-title">
+                Kurum sayfası URL’leri
+              </h2>
+              <p className="ea-admin-muted">
+                Aynı Search Console snapshot’ının sayfa satırları. Kurum sıralaması “En çok aranan” sekmesindedir.
+              </p>
+              <InstitutionPagesTable rows={data.topInstitutionPages} />
+            </section>
+          ),
+        },
+        {
+          id: "queries",
+          label: "Arama sorguları",
+          content: (
+            <section aria-labelledby="admin-seo-queries-heading">
+              <h2 id="admin-seo-queries-heading" className="ea-admin-section-title">
+                Google arama sorguları
+              </h2>
+              <QueryTable rows={data.topQueries} />
+            </section>
+          ),
+        },
+        {
+          id: "actions",
+          label: `Aksiyonlar (${data.actionPlan.activeActions.length})`,
+          content: (
+            <section aria-labelledby="admin-seo-actions-heading">
+              <h2 id="admin-seo-actions-heading" className="ea-admin-section-title">
+                Öncelikli aksiyonlar (aktif)
+              </h2>
+              <p className="ea-admin-muted">{data.opportunityThresholdsLabel}</p>
+              <ActionTable
+                rows={data.actionPlan.activeActions}
+                empty="Aktif öncelikli aksiyon yok."
+                showPriority
+                showTaskControls
+                taskAction={taskAction}
+                currentAdminUid={currentAdminUid}
+              />
+            </section>
+          ),
+        },
+        {
+          id: "completed",
+          label: `Tamamlanan (${data.actionPlan.completedActions.length})`,
+          content: (
+            <section aria-labelledby="admin-seo-completed-heading">
+              <h2 id="admin-seo-completed-heading" className="ea-admin-section-title">
+                Tamamlanan görevler
+              </h2>
+              <ActionTable
+                rows={data.actionPlan.completedActions}
+                empty="Tamamlanan görev yok."
+                showPriority
+                showTaskControls
+                taskAction={taskAction}
+                currentAdminUid={currentAdminUid}
+              />
+            </section>
+          ),
+        },
+        {
+          id: "opportunities",
+          label: "SEO fırsatları",
+          content: (
+            <section aria-labelledby="admin-seo-opps-heading">
+              <h2 id="admin-seo-opps-heading" className="ea-admin-section-title">
+                SEO fırsatları
+              </h2>
+
+              <h3 className="ea-admin-subsection-title">CTR fırsatları</h3>
+              <p className="ea-admin-muted">
+                Yüksek gösterim, düşük CTR — birleşik CTR+sıralama kayıtları burada tek
+                aksiyon olarak listelenir (önce title/meta, sonra içerik).
+              </p>
+              <ActionTable
+                rows={activeOnly(data.actionPlan.ctrPageOpportunities)}
+                empty="CTR fırsatı yok."
+              />
+
+              <h3 className="ea-admin-subsection-title">Sıralama fırsatları (sayfa, konum 4–20)</h3>
+              <p className="ea-admin-muted">
+                Yalnızca CTR eşiğini aşmayan sayfalar — içerik ve dahili link adayları.
+              </p>
+              <ActionTable
+                rows={activeOnly(data.actionPlan.rankingPageOpportunities)}
+                empty="Sıralama fırsatı yok."
+              />
+
+              <h3 className="ea-admin-subsection-title">Arama sorgusu fırsatları</h3>
+              <p className="ea-admin-muted">
+                Yüksek gösterimli sorgular — yeni içerik veya landing page adayları.
+              </p>
+              <ActionTable
+                rows={activeOnly(data.actionPlan.queryOpportunities)}
+                empty="Sorgu fırsatı yok."
+              />
+
+              <h3 className="ea-admin-subsection-title">Konum 4–20 sorgular (özet)</h3>
+              <OpportunityQueries
+                rows={data.midPositionQueries}
+                empty="Eşik altı sorgu yok."
+              />
+
+              <h3 className="ea-admin-subsection-title">Eşleşmeyen kurum URL’leri</h3>
+              <ActionTable
+                rows={activeOnly(data.actionPlan.unmatchedUrlOpportunities)}
+                empty="Eşleşmeyen kurum URL’si yok."
+              />
+            </section>
+          ),
+        },
+      ]
+    : [
+        {
+          id: "summary",
+          label: "SEO özeti",
+          content: (
+            <section className="ea-admin-stat" aria-labelledby="admin-seo-empty">
+              <h2 id="admin-seo-empty" className="ea-admin-section-title">
+                GSC snapshot bulunamadı
+              </h2>
+              <p className="ea-admin-muted">{data.emptyStateMessage}</p>
+              <p className="ea-admin-muted">
+                <code>{data.snapshotCommandHint}</code>
+              </p>
+            </section>
+          ),
+        },
+      ];
+  const tabs: readonly AdminSeoTab[] = [
+    {
+      id: "searched",
+      label: "En çok aranan",
+      content: (
+        <SearchedInstitutionsSection data={data} />
+      ),
+    },
+    ...gscTabs,
+    {
+      id: "orphaned",
+      label: `Güncel olmayan (${data.actionPlan.orphanedTasks.length})`,
+      content: (
+        <section aria-labelledby="admin-seo-orphaned-heading">
+          <h2 id="admin-seo-orphaned-heading" className="ea-admin-section-title">
+            Güncel olmayan görevler
+          </h2>
+          <p className="ea-admin-muted">
+            Snapshot’ta artık bulunmayan kayıtlı görevler. Silinmez; aktif aksiyonlarla
+            karışmaz.
+          </p>
+          <OrphanTaskTable
+            rows={data.actionPlan.orphanedTasks}
+            empty="Güncel olmayan görev yok."
+            taskAction={taskAction}
+            currentAdminUid={currentAdminUid}
+          />
+        </section>
+      ),
+    },
+    {
+      id: "ownership",
+      label: "Sahiplik",
+      content: (
+        <section aria-labelledby="admin-seo-ownership-heading">
+          <h2 id="admin-seo-ownership-heading" className="ea-admin-section-title">
+            Sahiplik özeti
+          </h2>
+          <ul className="ea-admin-stats__grid">
+            <li>
+              <article className="ea-admin-stat">
+                <h3>Sahiplenilmiş</h3>
+                <p className="ea-admin-stat__value">{formatInt(data.ownership.verified)}</p>
+              </article>
+            </li>
+            <li>
+              <article className="ea-admin-stat">
+                <h3>Sahiplenilmemiş</h3>
+                <p className="ea-admin-stat__value">{formatInt(data.ownership.unclaimed)}</p>
+              </article>
+            </li>
+            <li>
+              <article className="ea-admin-stat">
+                <h3>Başvuru bekliyor (kurum)</h3>
+                <p className="ea-admin-stat__value">{formatInt(data.ownership.pending)}</p>
+              </article>
+            </li>
+            <li>
+              <article className="ea-admin-stat">
+                <h3>Revoked</h3>
+                <p className="ea-admin-stat__value">{formatInt(data.ownership.revoked)}</p>
+              </article>
+            </li>
+            <li>
+              <article className="ea-admin-stat">
+                <h3>Bekleyen claim_requests</h3>
+                <p className="ea-admin-stat__value">
+                  {formatInt(data.ownership.pendingClaimRequests)}
+                </p>
+                <p className="ea-admin-muted">Son 100 pending kayıt (bounded)</p>
+              </article>
+            </li>
+          </ul>
+          <p>
+            <a href="/admin/acquisition?queue=claimed">Kurum edinimi / sahiplenme kuyruğu</a>
+          </p>
+        </section>
+      ),
+    },
+    {
+      id: "ga4",
+      label: "GA4",
+      content: (
+        <section aria-labelledby="admin-seo-ga4-heading">
+          <h2 id="admin-seo-ga4-heading" className="ea-admin-section-title">
+            Google Analytics (GA4) — kurum görüntülenmeleri
+          </h2>
+          {!data.ga4.hasSnapshot ? (
+            <>
+              <p className="ea-admin-muted">{data.ga4.emptyStateMessage}</p>
+              <p className="ea-admin-muted">
+                <code>{data.ga4.snapshotCommandHint}</code>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="ea-admin-muted">
+                {data.ga4.dateRangeLabel ? `Dönem: ${data.ga4.dateRangeLabel}` : null}
+                {data.ga4.updatedAtLabel
+                  ? ` · Snapshot: ${data.ga4.updatedAtLabel}`
+                  : null}
+              </p>
+              <ul className="ea-admin-stats__grid">
+                <li>
+                  <article className="ea-admin-stat">
+                    <h3>Toplam institution_view</h3>
+                    <p className="ea-admin-stat__value">
+                      {data.ga4.totalInstitutionViewsLabel}
+                    </p>
+                  </article>
+                </li>
+                <li>
+                  <article className="ea-admin-stat">
+                    <h3>Eşleşmeyen kurum ID</h3>
+                    <p className="ea-admin-stat__value">
+                      {formatInt(data.ga4.unmatchedCount)}
+                    </p>
+                  </article>
+                </li>
+              </ul>
+
+              <h3 className="ea-admin-subsection-title">En çok görüntülenen kurumlar</h3>
+              <Ga4ViewsTable rows={data.ga4.topInstitutionViews} />
+            </>
+          )}
+
+          <p className="ea-admin-muted">
+            {data.ga4.searchTermInstrumented
+              ? "Arama ölçümü: `search` event’ine `search_term` parametresi eklendi (trim + 100 karakter sınırı + PII filtresi). Geçmiş GA4 verilerini geriye dönük doldurmaz."
+              : "Arama ölçümü henüz aktif değil."}
+          </p>
+          <p className="ea-admin-muted">
+            Enstrumente event’ler: {data.ga4.eventsInstrumented.join(", ")}
+          </p>
+          <p>
+            <a href={data.ga4.analyticsConsoleHref} rel="noreferrer" target="_blank">
+              GA4 konsolu
+            </a>
+            {" · "}
+            <a href={data.ga4.searchConsoleHref} rel="noreferrer" target="_blank">
+              Search Console
+            </a>
+          </p>
+        </section>
+      ),
+    },
+  ];
+
   return (
     <AdminShell activeNavId="seo" navItems={buildAdminNavItems()}>
       <header className="ea-admin-page-header">
@@ -410,273 +753,7 @@ export function AdminSeoDashboard({
         </p>
       ) : null}
 
-      <SearchedInstitutionsSection data={data} />
-
-      {!data.hasSnapshot ? (
-        <section className="ea-admin-stat" aria-labelledby="admin-seo-empty">
-          <h2 id="admin-seo-empty" className="ea-admin-section-title">
-            GSC snapshot bulunamadı
-          </h2>
-          <p className="ea-admin-muted">{data.emptyStateMessage}</p>
-          <p className="ea-admin-muted">
-            <code>{data.snapshotCommandHint}</code>
-          </p>
-        </section>
-      ) : (
-        <>
-          <section aria-labelledby="admin-seo-summary-heading">
-            <h2 id="admin-seo-summary-heading" className="ea-admin-section-title">
-              SEO özeti
-            </h2>
-            {data.dateRangeLabel ? (
-              <p className="ea-admin-muted">Dönem: {data.dateRangeLabel}</p>
-            ) : null}
-            <ul className="ea-admin-stats__grid">
-              <li>
-                <article className="ea-admin-stat">
-                  <h3>Tıklamalar</h3>
-                  <p className="ea-admin-stat__value">{data.summary?.clicksLabel}</p>
-                </article>
-              </li>
-              <li>
-                <article className="ea-admin-stat">
-                  <h3>Gösterimler</h3>
-                  <p className="ea-admin-stat__value">{data.summary?.impressionsLabel}</p>
-                </article>
-              </li>
-              <li>
-                <article className="ea-admin-stat">
-                  <h3>CTR</h3>
-                  <p className="ea-admin-stat__value">{data.summary?.ctrLabel}</p>
-                </article>
-              </li>
-              <li>
-                <article className="ea-admin-stat">
-                  <h3>Ortalama konum</h3>
-                  <p className="ea-admin-stat__value">{data.summary?.positionLabel}</p>
-                </article>
-              </li>
-            </ul>
-            <p className="ea-admin-muted">
-              Önceki dönem karşılaştırması bu sürümde yok (snapshot tek dönem).
-            </p>
-          </section>
-
-          <section aria-labelledby="admin-seo-pages-heading">
-            <h2 id="admin-seo-pages-heading" className="ea-admin-section-title">
-              Kurum sayfası URL’leri
-            </h2>
-            <p className="ea-admin-muted">
-              Aynı Search Console snapshot’ının sayfa satırları. Kurum sıralaması yukarıdaki listededir.
-            </p>
-            <InstitutionPagesTable rows={data.topInstitutionPages} />
-          </section>
-
-          <section aria-labelledby="admin-seo-queries-heading">
-            <h2 id="admin-seo-queries-heading" className="ea-admin-section-title">
-              Google arama sorguları
-            </h2>
-            <QueryTable rows={data.topQueries} />
-          </section>
-
-          <section aria-labelledby="admin-seo-actions-heading">
-            <h2 id="admin-seo-actions-heading" className="ea-admin-section-title">
-              Öncelikli aksiyonlar (aktif)
-            </h2>
-            <p className="ea-admin-muted">{data.opportunityThresholdsLabel}</p>
-            <ActionTable
-              rows={data.actionPlan.activeActions}
-              empty="Aktif öncelikli aksiyon yok."
-              showPriority
-              showTaskControls
-              taskAction={taskAction}
-              currentAdminUid={currentAdminUid}
-            />
-          </section>
-
-          <section aria-labelledby="admin-seo-completed-heading">
-            <h2 id="admin-seo-completed-heading" className="ea-admin-section-title">
-              Tamamlanan görevler
-            </h2>
-            <ActionTable
-              rows={data.actionPlan.completedActions}
-              empty="Tamamlanan görev yok."
-              showPriority
-              showTaskControls
-              taskAction={taskAction}
-              currentAdminUid={currentAdminUid}
-            />
-          </section>
-
-          <section aria-labelledby="admin-seo-opps-heading">
-            <h2 id="admin-seo-opps-heading" className="ea-admin-section-title">
-              SEO fırsatları
-            </h2>
-
-            <h3 className="ea-admin-subsection-title">CTR fırsatları</h3>
-            <p className="ea-admin-muted">
-              Yüksek gösterim, düşük CTR — birleşik CTR+sıralama kayıtları burada tek
-              aksiyon olarak listelenir (önce title/meta, sonra içerik).
-            </p>
-            <ActionTable
-              rows={activeOnly(data.actionPlan.ctrPageOpportunities)}
-              empty="CTR fırsatı yok."
-            />
-
-            <h3 className="ea-admin-subsection-title">Sıralama fırsatları (sayfa, konum 4–20)</h3>
-            <p className="ea-admin-muted">
-              Yalnızca CTR eşiğini aşmayan sayfalar — içerik ve dahili link adayları.
-            </p>
-            <ActionTable
-              rows={activeOnly(data.actionPlan.rankingPageOpportunities)}
-              empty="Sıralama fırsatı yok."
-            />
-
-            <h3 className="ea-admin-subsection-title">Arama sorgusu fırsatları</h3>
-            <p className="ea-admin-muted">
-              Yüksek gösterimli sorgular — yeni içerik veya landing page adayları.
-            </p>
-            <ActionTable
-              rows={activeOnly(data.actionPlan.queryOpportunities)}
-              empty="Sorgu fırsatı yok."
-            />
-
-            <h3 className="ea-admin-subsection-title">Konum 4–20 sorgular (özet)</h3>
-            <OpportunityQueries
-              rows={data.midPositionQueries}
-              empty="Eşik altı sorgu yok."
-            />
-
-            <h3 className="ea-admin-subsection-title">Eşleşmeyen kurum URL’leri</h3>
-            <ActionTable
-              rows={activeOnly(data.actionPlan.unmatchedUrlOpportunities)}
-              empty="Eşleşmeyen kurum URL’si yok."
-            />
-          </section>
-        </>
-      )}
-
-      <section aria-labelledby="admin-seo-orphaned-heading">
-        <h2 id="admin-seo-orphaned-heading" className="ea-admin-section-title">
-          Güncel olmayan görevler
-        </h2>
-        <p className="ea-admin-muted">
-          Snapshot’ta artık bulunmayan kayıtlı görevler. Silinmez; aktif aksiyonlarla
-          karışmaz.
-        </p>
-        <OrphanTaskTable
-          rows={data.actionPlan.orphanedTasks}
-          empty="Güncel olmayan görev yok."
-          taskAction={taskAction}
-          currentAdminUid={currentAdminUid}
-        />
-      </section>
-
-      <section aria-labelledby="admin-seo-ownership-heading">
-        <h2 id="admin-seo-ownership-heading" className="ea-admin-section-title">
-          Sahiplik özeti
-        </h2>
-        <ul className="ea-admin-stats__grid">
-          <li>
-            <article className="ea-admin-stat">
-              <h3>Sahiplenilmiş</h3>
-              <p className="ea-admin-stat__value">{formatInt(data.ownership.verified)}</p>
-            </article>
-          </li>
-          <li>
-            <article className="ea-admin-stat">
-              <h3>Sahiplenilmemiş</h3>
-              <p className="ea-admin-stat__value">{formatInt(data.ownership.unclaimed)}</p>
-            </article>
-          </li>
-          <li>
-            <article className="ea-admin-stat">
-              <h3>Başvuru bekliyor (kurum)</h3>
-              <p className="ea-admin-stat__value">{formatInt(data.ownership.pending)}</p>
-            </article>
-          </li>
-          <li>
-            <article className="ea-admin-stat">
-              <h3>Revoked</h3>
-              <p className="ea-admin-stat__value">{formatInt(data.ownership.revoked)}</p>
-            </article>
-          </li>
-          <li>
-            <article className="ea-admin-stat">
-              <h3>Bekleyen claim_requests</h3>
-              <p className="ea-admin-stat__value">
-                {formatInt(data.ownership.pendingClaimRequests)}
-              </p>
-              <p className="ea-admin-muted">Son 100 pending kayıt (bounded)</p>
-            </article>
-          </li>
-        </ul>
-        <p>
-          <a href="/admin/acquisition?queue=claimed">Kurum edinimi / sahiplenme kuyruğu</a>
-        </p>
-      </section>
-
-      <section aria-labelledby="admin-seo-ga4-heading">
-        <h2 id="admin-seo-ga4-heading" className="ea-admin-section-title">
-          Google Analytics (GA4) — kurum görüntülenmeleri
-        </h2>
-        {!data.ga4.hasSnapshot ? (
-          <>
-            <p className="ea-admin-muted">{data.ga4.emptyStateMessage}</p>
-            <p className="ea-admin-muted">
-              <code>{data.ga4.snapshotCommandHint}</code>
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="ea-admin-muted">
-              {data.ga4.dateRangeLabel ? `Dönem: ${data.ga4.dateRangeLabel}` : null}
-              {data.ga4.updatedAtLabel
-                ? ` · Snapshot: ${data.ga4.updatedAtLabel}`
-                : null}
-            </p>
-            <ul className="ea-admin-stats__grid">
-              <li>
-                <article className="ea-admin-stat">
-                  <h3>Toplam institution_view</h3>
-                  <p className="ea-admin-stat__value">
-                    {data.ga4.totalInstitutionViewsLabel}
-                  </p>
-                </article>
-              </li>
-              <li>
-                <article className="ea-admin-stat">
-                  <h3>Eşleşmeyen kurum ID</h3>
-                  <p className="ea-admin-stat__value">
-                    {formatInt(data.ga4.unmatchedCount)}
-                  </p>
-                </article>
-              </li>
-            </ul>
-
-            <h3 className="ea-admin-subsection-title">En çok görüntülenen kurumlar</h3>
-            <Ga4ViewsTable rows={data.ga4.topInstitutionViews} />
-          </>
-        )}
-
-        <p className="ea-admin-muted">
-          {data.ga4.searchTermInstrumented
-            ? "Arama ölçümü: `search` event’ine `search_term` parametresi eklendi (trim + 100 karakter sınırı + PII filtresi). Geçmiş GA4 verilerini geriye dönük doldurmaz."
-            : "Arama ölçümü henüz aktif değil."}
-        </p>
-        <p className="ea-admin-muted">
-          Enstrumente event’ler: {data.ga4.eventsInstrumented.join(", ")}
-        </p>
-        <p>
-          <a href={data.ga4.analyticsConsoleHref} rel="noreferrer" target="_blank">
-            GA4 konsolu
-          </a>
-          {" · "}
-          <a href={data.ga4.searchConsoleHref} rel="noreferrer" target="_blank">
-            Search Console
-          </a>
-        </p>
-      </section>
+      <AdminSeoTabs tabs={tabs} />
     </AdminShell>
   );
 }

@@ -52,6 +52,11 @@ export {
   type NotificationServiceDependencies,
 } from "./notification-service";
 export {
+  MAIL_NOTIFICATION_KIND_ADMIN_LEAD_ALERT,
+  type SendAdminLeadAlertEmailInput,
+  sendAdminLeadAlertEmail,
+} from "./send-admin-lead-alert-email";
+export {
   CLAIM_INVITE_RATE_LIMIT_MS,
   CLAIM_INVITE_TOKEN_TTL_MS,
   hashClaimInviteToken,
