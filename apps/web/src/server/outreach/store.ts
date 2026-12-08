@@ -68,12 +68,18 @@ async function buildRuntime(): Promise<OutreachRuntime> {
   const config = loadOutreachDeliveryConfig();
   const queue = createInMemoryOutreachQueue();
   const site = getSeoSiteConfig();
-  const ctaHref = `${site.siteUrl.replace(/\/+$/, "")}/login`;
+  const siteOrigin = site.siteUrl.replace(/\/+$/, "");
+  const ctaHref = siteOrigin;
   const mailLogoUrl = resolveMailLogoUrl(site.siteUrl);
   const [institutionRepository, billingProtectionDeps] = await Promise.all([
     getInstitutionRepository(),
     getBillingProtectionDeps(),
   ]);
+
+  const resolveCtaHref = async (institutionId: string): Promise<string> => {
+    const institution = await institutionRepository.getById(createInstitutionId(institutionId));
+    return institution ? `${siteOrigin}/institutions/${encodeURIComponent(institution.slug)}` : "";
+  };
 
   if (canUseFirestoreBackend()) {
     const db = getAdminFirestore();
@@ -106,6 +112,7 @@ async function buildRuntime(): Promise<OutreachRuntime> {
           templateRepository: repos.templateRepository,
           ctaHref,
           mailLogoUrl,
+          resolveCtaHref,
           resolveInstitutionName: async (institutionId) => {
             if (institutionId.startsWith("ext:")) {
               return "Kurumunuz";
@@ -167,6 +174,7 @@ async function buildRuntime(): Promise<OutreachRuntime> {
         templateRepository: stores.templateRepository,
         ctaHref,
         mailLogoUrl,
+        resolveCtaHref,
         resolveInstitutionName: async (institutionId) => {
           if (institutionId.startsWith("ext:")) {
             return "Kurumunuz";

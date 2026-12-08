@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     }
 
     const site = getSeoSiteConfig();
-    const ctaHref = `${site.siteUrl.replace(/\/+$/, "")}/login`;
+    const ctaHref = site.siteUrl.replace(/\/+$/, "");
     const service = await getOutreachService();
     const rendered = await service.previewMailDraft({
       templateId,

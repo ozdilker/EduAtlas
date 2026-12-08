@@ -52,8 +52,8 @@ describe("renderClaimInvitationMail", () => {
     expect(rendered.html).not.toContain("{{institutionName}}");
     expect(rendered.subject.includes("Örnek Anaokulu")).toBe(false);
     // Subject drives visible hero title in the template shell.
-    expect(rendered.subject).toBe("Kadro Kurs için EduAtlas kurum paneli hazır");
-    expect(rendered.html).toContain("Kadro Kurs için EduAtlas kurum paneli hazır");
+    expect(rendered.subject).toBe("Kadro Kurs EduAtlas'ta yayında, bilgileriniz doğru mu?");
+    expect(rendered.html).toContain("Kadro Kurs EduAtlas");
   });
 
   it("uses custom body lines in the hero and keeps template chrome", () => {
@@ -68,8 +68,10 @@ describe("renderClaimInvitationMail", () => {
     expect(rendered.html).toContain("Birinci paragraf Demo Okul için.");
     expect(rendered.html).toContain("İkinci satır.");
     expect(rendered.html).toContain("Özel preheader");
-    expect(rendered.html).toContain("Neden sahiplenmelisiniz?");
-    expect(rendered.html).toContain("Nasıl çalışır?");
+    expect(rendered.html).toContain("İlker Özdemir, EduAtlas");
+    expect(rendered.text).toContain("istemiyorum");
+    expect(rendered.html).not.toContain("Mutlu Öğrenci");
+    expect(rendered.html).not.toContain("/unsubscribe");
   });
 });
 

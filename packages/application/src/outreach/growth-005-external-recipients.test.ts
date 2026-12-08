@@ -321,7 +321,7 @@ describe("GROWTH-005 external recipient persistence & personalization", () => {
       institutionName: name,
       ctaHref: "https://eduatlas.com.tr/login",
     });
-    expect(preview.subject).toBe("Kadro Kurs için EduAtlas kurum paneli hazır");
+    expect(preview.subject).toBe("Kadro Kurs EduAtlas'ta yayında, bilgileriniz doğru mu?");
     expect(preview.subject.includes("Örnek Anaokulu")).toBe(false);
     expect(preview.html).toContain("Kadro Kurs");
     expect(preview.html.includes("Örnek Anaokulu")).toBe(false);
@@ -346,7 +346,7 @@ describe("GROWTH-005 external recipient persistence & personalization", () => {
       emailService,
     });
     expect(emailService.sent[0]?.to).toBe("admin@example.com");
-    expect(sent.rendered.subject).toBe("Kadro Kurs için EduAtlas kurum paneli hazır");
+    expect(sent.rendered.subject).toBe("Kadro Kurs EduAtlas'ta yayında, bilgileriniz doğru mu?");
     expect(sent.rendered.subject.includes("Örnek Anaokulu")).toBe(false);
 
     expect(() => assertPersonalizationInstitutionName("Örnek Anaokulu")).toThrow(/demo/i);

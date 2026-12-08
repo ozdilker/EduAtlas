@@ -33,8 +33,7 @@ export function renderMailFooter(options: MailFooterOptions = {}): string {
   const notice =
     options.notice?.trim() ||
     "Bu e-postayı EduAtlas kurum güncellemelerine kayıtlı olduğunuz için aldınız.";
-  const unsub =
-    options.unsubscribeUrl?.trim() || `${website.replace(/\/+$/, "")}/unsubscribe`;
+  const unsub = options.unsubscribeUrl?.trim();
   const privacy = options.privacyUrl?.trim() || `${website.replace(/\/+$/, "")}/privacy`;
   const kvkk = options.kvkkUrl?.trim() || `${website.replace(/\/+$/, "")}/kvkk`;
   const padX = t.layout.contentPadX;
@@ -53,7 +52,7 @@ ${escapeHtml(address)}<br>
 <tr>
 <td style="padding-top:${t.space[14]}px;font-family:${t.font.family};font-size:${t.font.size.xs}px;color:${t.color.textLegal};line-height:18px;">
 ${escapeHtml(notice)}
-<a href="${escapeAttribute(unsub)}" style="color:${t.color.textFaint};">Aboneliği yönet</a> ·
+${unsub ? `<a href="${escapeAttribute(unsub)}" style="color:${t.color.textFaint};">Aboneliği yönet</a> ·` : ""}
 <a href="${escapeAttribute(privacy)}" style="color:${t.color.textFaint};">Gizlilik Politikası</a> ·
 <a href="${escapeAttribute(kvkk)}" style="color:${t.color.textFaint};">KVKK</a><br>
 ${escapeHtml(copyright)}

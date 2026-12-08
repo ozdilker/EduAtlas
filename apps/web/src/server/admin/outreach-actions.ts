@@ -137,7 +137,7 @@ export async function sendOutreachTestEmailAction(formData: FormData): Promise<v
   const service = await getOutreachService();
   const emailService = await getEmailService();
   const site = getSeoSiteConfig();
-  const ctaHref = `${site.siteUrl.replace(/\/+$/, "")}/login`;
+  const ctaHref = site.siteUrl.replace(/\/+$/, "");
   const now = new Date().toISOString();
 
   const campaignId = formString(formData, "campaignId");

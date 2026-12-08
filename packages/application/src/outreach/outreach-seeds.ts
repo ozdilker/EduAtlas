@@ -8,6 +8,7 @@ import {
 import type { CampaignRepository } from "./campaign-repository";
 import type { CampaignSegmentRepository } from "./campaign-segment-repository";
 import type { CampaignTemplateRepository } from "./campaign-template-repository";
+import { CLAIM_INVITATION_DEFAULT_BODY_LINES } from "./claim-invitation-mail";
 
 export const CLAIM_INVITATION_TEMPLATE_ID = "tpl_claim_invitation";
 export const ISTANBUL_UNCLAIMED_SEGMENT_ID = "seg_istanbul_unclaimed_email";
@@ -17,9 +18,9 @@ export const SEED_CLAIM_INVITATION_CAMPAIGN_ID = "camp_seed_claim_invitation_ist
 export const ISTANBUL_CITY_ID = "istanbul";
 
 export const CLAIM_INVITATION_DEFAULT_SUBJECT =
-  "{{institutionName}} için EduAtlas kurum paneli hazır";
+  "{{institutionName}} EduAtlas'ta yayında, bilgileriniz doğru mu?";
 export const CLAIM_INVITATION_DEFAULT_PREHEADER =
-  "Velilerden gelen talepleri kaçırmayın — kurumunuzu ücretsiz sahiplenin.";
+  "Sayfanızı kontrol edin; sahiplenmek ücretsiz.";
 
 /**
  * Ensures seed template + segment + draft first-campaign kit exist (idempotent).
@@ -40,10 +41,7 @@ export async function ensureOutreachSeeds(deps: {
         name: "Institution Claim Invitation",
         subject: CLAIM_INVITATION_DEFAULT_SUBJECT,
         preview: CLAIM_INVITATION_DEFAULT_PREHEADER,
-        bodyLines: [
-          "EduAtlas, velilerin eğitim kurumu aradığı platformdur. {{institutionName}} profiliniz burada listeleniyor olabilir.",
-          "Kurum panelinden bilgilerinizi güncelleyin, gelen talepleri görün ve velilerle doğrudan iletişim kurun.",
-        ],
+        bodyLines: [...CLAIM_INVITATION_DEFAULT_BODY_LINES],
         createdAt: now,
         updatedAt: now,
       }),

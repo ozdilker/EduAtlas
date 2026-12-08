@@ -21,6 +21,8 @@ export type EmailDeliveryHandlerOptions = Readonly<{
   readonly emailService: EmailService;
   readonly templateRepository: CampaignTemplateRepository;
   readonly ctaHref: string;
+  /** Per-recipient claim invitation link; an empty result blocks the send. */
+  readonly resolveCtaHref?: (institutionId: string) => Promise<string>;
   readonly resolveInstitutionName: (institutionId: string) => Promise<string>;
   readonly mailLogoUrl?: string;
 }>;
@@ -90,13 +92,24 @@ export class EmailDeliveryHandler implements DeliveryChannelHandler {
         templateBodyLines: template.bodyLines,
       });
 
+      let ctaHref = this.options.ctaHref;
+      if (template.id === CLAIM_INVITATION_TEMPLATE_ID && this.options.resolveCtaHref) {
+        ctaHref = await this.options.resolveCtaHref(input.job.institutionId.trim());
+        if (!ctaHref) {
+          return Object.freeze({
+            outcome: "transient_failure" as const,
+            errorMessage: "Recipient institution page could not be resolved.",
+          });
+        }
+      }
+
       const rendered =
         template.id === CLAIM_INVITATION_TEMPLATE_ID
           ? renderClaimInvitationMail({
               subject,
               preheader,
               institutionName,
-              ctaHref: this.options.ctaHref,
+              ctaHref,
               bodyLines,
               ...(this.options.mailLogoUrl
                 ? { logoUrl: this.options.mailLogoUrl }

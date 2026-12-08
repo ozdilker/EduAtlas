@@ -13,6 +13,7 @@ import {
   createCampaignLog,
   createCampaignRecipient,
   createDeliveryJob,
+  createInstitutionId,
   DeliveryJobStatus,
   emptyPreSendChecklist,
   isPreSendChecklistComplete,
@@ -873,7 +874,7 @@ export class OutreachService {
         subject: template.subject,
         preheader: template.preview,
         institutionName: name,
-        ctaHref: "https://eduatlas.com.tr/login",
+        ctaHref: "https://eduatlas.com.tr",
         bodyLines: template.bodyLines,
         ...(this.deps.mailLogoUrl ? { logoUrl: this.deps.mailLogoUrl } : {}),
       });
@@ -950,7 +951,11 @@ export class OutreachService {
     const campaign = await this.requireCampaign(input.campaignId);
     const rendered = await this.renderCampaignMail(campaign, {
       institutionName: input.institutionName,
-      ctaHref: input.ctaHref,
+      ctaHref: await this.testMailCtaHref(
+        campaignIdAsString(campaign.id),
+        input.institutionName,
+        input.ctaHref,
+      ),
     });
 
     await this.deps.queue.enqueue({
@@ -1151,6 +1156,26 @@ export class OutreachService {
       preview: applyMailTokens(preheader, personalized),
       bodyLines: bodyLines.map((line) => applyMailTokens(line, personalized)),
     });
+  }
+
+  /** Links a test mail to the preview recipient's own page, like a real send. */
+  private async testMailCtaHref(
+    campaignId: string,
+    institutionName: string,
+    fallback: string,
+  ): Promise<string> {
+    const recipients = await this.deps.recipientRepository.listByCampaignId(campaignId);
+    const match = recipients.find(
+      (r) =>
+        r.institutionMatch === "matched" && r.displayName?.trim() === institutionName.trim(),
+    );
+    if (!match || !this.deps.institutionRepository) return fallback;
+    const institution = await this.deps.institutionRepository.getById(
+      createInstitutionId(match.institutionId),
+    );
+    return institution
+      ? new URL(`/institutions/${encodeURIComponent(institution.slug)}`, fallback).toString()
+      : fallback;
   }
 
   private async setStatus(
