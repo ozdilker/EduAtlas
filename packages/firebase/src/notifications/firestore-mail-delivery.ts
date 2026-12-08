@@ -1,6 +1,7 @@
 import type {
   ClaimInviteEmailRateLimitStore,
   MailDeliveryLogRepository,
+  ProfileCompletionMailStore,
 } from "@eduatlas/application";
 import { createMailDeliveryLog, type MailDeliveryLog } from "@eduatlas/domain";
 import type { Firestore } from "firebase-admin/firestore";
@@ -50,6 +51,38 @@ export class FirestoreClaimInviteEmailRateLimitStore implements ClaimInviteEmail
       .doc(institutionId.trim())
       .set({ lastClaimInviteEmailAt: sentAt }, { merge: true });
   }
+}
+
+export const PROFILE_COMPLETION_MAILS_COLLECTION = "profile_completion_mails";
+
+/** One document per institution; `create` fails when it exists, so only one mail goes out. */
+export class FirestoreProfileCompletionMailStore implements ProfileCompletionMailStore {
+  constructor(private readonly db: Firestore) {}
+
+  async claim(institutionId: string, claimedAt: string): Promise<boolean> {
+    try {
+      await this.ref(institutionId).create({ claimedAt });
+      return true;
+    } catch (error) {
+      // gRPC ALREADY_EXISTS
+      if ((error as { code?: unknown }).code === 6) return false;
+      throw error;
+    }
+  }
+
+  async release(institutionId: string): Promise<void> {
+    await this.ref(institutionId).delete();
+  }
+
+  private ref(institutionId: string) {
+    return this.db.collection(PROFILE_COMPLETION_MAILS_COLLECTION).doc(institutionId.trim());
+  }
+}
+
+export function createFirestoreProfileCompletionMailStore(
+  firestore: Firestore,
+): FirestoreProfileCompletionMailStore {
+  return new FirestoreProfileCompletionMailStore(firestore);
 }
 
 export function createFirestoreMailDeliveryLogRepository(

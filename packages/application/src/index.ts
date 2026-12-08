@@ -554,6 +554,10 @@ export {
   MAIL_NOTIFICATION_KIND_ADMIN_LEAD_ALERT,
   type SendAdminLeadAlertEmailInput,
   sendAdminLeadAlertEmail,
+  createInMemoryProfileCompletionMailStore,
+  type ProfileCompletionMailStore,
+  sendProfileCompletionEmail,
+  type SendProfileCompletionEmailResult,
 } from "./notifications";
 export {
   applyMailTokens,

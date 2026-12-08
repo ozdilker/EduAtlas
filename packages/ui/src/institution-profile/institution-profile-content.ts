@@ -48,6 +48,8 @@ export type InstitutionGalleryItem = {
   label: string;
   /** Public image URL when available; otherwise UI shows a placeholder. */
   imageUrl?: string;
+  /** Larger source shown in the album; falls back to imageUrl. */
+  fullImageUrl?: string;
 };
 
 export type InstitutionContactItem = {

@@ -965,3 +965,84 @@ a.ea-profile-social__value:hover {
 .ea-profile-related__list {
   isolation: isolate;
 }
+
+/* Photo album opened from the gallery thumbnails */
+.ea-profile-gallery__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ea-radius-md);
+  background: none;
+  cursor: zoom-in;
+}
+
+.ea-profile-gallery__open:focus-visible {
+  outline: 3px solid var(--ea-color-primary);
+  outline-offset: 2px;
+}
+
+.ea-profile-album {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: var(--ea-space-3);
+  border: 0;
+  background: #0b1517;
+  color: #fff;
+}
+
+.ea-profile-album::backdrop {
+  background: #0b1517;
+}
+
+.ea-profile-album__stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--ea-space-3);
+  height: 100%;
+}
+
+.ea-profile-album__bar,
+.ea-profile-album__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ea-space-3);
+}
+
+.ea-profile-album__nav {
+  justify-content: center;
+}
+
+.ea-profile-album__count {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ea-profile-album__image {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.ea-profile-album__button {
+  min-width: 6rem;
+  min-height: 2.75rem;
+  padding: 0 var(--ea-space-4);
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: var(--ea-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ea-profile-album__button:hover,
+.ea-profile-album__button:focus-visible {
+  background: rgb(255 255 255 / 14%);
+}

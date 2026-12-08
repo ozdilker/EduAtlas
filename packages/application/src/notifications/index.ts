@@ -57,6 +57,12 @@ export {
   sendAdminLeadAlertEmail,
 } from "./send-admin-lead-alert-email";
 export {
+  createInMemoryProfileCompletionMailStore,
+  type ProfileCompletionMailStore,
+  sendProfileCompletionEmail,
+  type SendProfileCompletionEmailResult,
+} from "./send-profile-completion-email";
+export {
   CLAIM_INVITE_RATE_LIMIT_MS,
   CLAIM_INVITE_TOKEN_TTL_MS,
   hashClaimInviteToken,

@@ -15,6 +15,7 @@ import {
 import type { OwnerInstitutionProfileFormState } from "@eduatlas/ui";
 import { revalidatePath } from "next/cache";
 import { getInstitutionRepository } from "../institutions/repository";
+import { notifyProfileCompletion } from "../notifications/notify-profile-completion";
 import { getNotificationService } from "../notifications/repository";
 import { requireOwnerContext } from "./require-owner-context";
 
@@ -138,6 +139,8 @@ export async function updateOwnerInstitutionProfileAction(
         actorEmail: user.email,
       },
     );
+
+    await notifyProfileCompletion(institutionId);
 
     revalidatePath("/owner");
     revalidatePath("/owner/profile");

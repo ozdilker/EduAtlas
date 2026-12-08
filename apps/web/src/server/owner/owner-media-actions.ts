@@ -15,6 +15,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getInstitutionRepository } from "../institutions/repository";
 import { getMediaRepository, getObjectStorage } from "../media/repository";
+import { notifyProfileCompletion } from "../notifications/notify-profile-completion";
 import { requireOwnerContext } from "./require-owner-context";
 
 function withNotice(notice: string, tone: "info" | "error"): string {
@@ -70,6 +71,7 @@ export async function uploadOwnerMediaAction(formData: FormData): Promise<void> 
       },
       deps,
     );
+    await notifyProfileCompletion(institutionId);
     revalidatePath("/owner/media");
     revalidatePath("/owner/profile");
   } catch (error) {

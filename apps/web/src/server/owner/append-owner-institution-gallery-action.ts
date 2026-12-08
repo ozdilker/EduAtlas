@@ -8,6 +8,7 @@ import {
 import { createInstitutionId, INSTITUTION_GALLERY_MAX_IMAGES } from "@eduatlas/domain";
 import { revalidatePath } from "next/cache";
 import { getInstitutionRepository } from "../institutions/repository";
+import { notifyProfileCompletion } from "../notifications/notify-profile-completion";
 import {
   deleteOwnerInstitutionObjectByPath,
   putOwnerInstitutionObject,
@@ -86,6 +87,7 @@ export async function appendOwnerInstitutionGalleryAction(
       },
       { institutionRepository },
     );
+    await notifyProfileCompletion(institutionId);
 
     revalidatePath("/owner");
     revalidatePath("/owner/profile");

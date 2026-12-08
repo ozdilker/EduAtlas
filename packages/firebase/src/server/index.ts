@@ -144,6 +144,7 @@ export {
   createFirestoreClaimInviteEmailRateLimitStore,
   createFirestoreMailDeliveryLogRepository,
   createFirestoreNotificationRepository,
+  createFirestoreProfileCompletionMailStore,
   FirestoreClaimInviteEmailRateLimitStore,
   FirestoreMailDeliveryLogRepository,
   type FirestoreNotificationDocument,

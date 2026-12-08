@@ -3,6 +3,7 @@
 import { isInstitutionNotFoundError, updateInstitutionLogo } from "@eduatlas/application";
 import { revalidatePath } from "next/cache";
 import { getInstitutionRepository } from "../institutions/repository";
+import { notifyProfileCompletion } from "../notifications/notify-profile-completion";
 import {
   deleteOwnerInstitutionObjectByPath,
   putOwnerInstitutionObject,
@@ -61,6 +62,7 @@ export async function updateOwnerInstitutionLogoAction(
       },
       { institutionRepository },
     );
+    await notifyProfileCompletion(institutionId);
 
     revalidatePath("/owner");
     revalidatePath("/owner/profile");

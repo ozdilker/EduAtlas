@@ -249,6 +249,7 @@ function buildGallery(institution: Institution): InstitutionProfileViewData["gal
     imageUrl: IMAGE_VARIANTS_ENABLED
       ? resolveFirebaseStorageVariantUrl({ url: imageUrl, variant: "medium_800" }) ?? imageUrl
       : imageUrl,
+    fullImageUrl: imageUrl,
   }));
 }
 

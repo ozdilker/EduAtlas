@@ -12,6 +12,9 @@ export {
 export {
   createFirestoreClaimInviteEmailRateLimitStore,
   createFirestoreMailDeliveryLogRepository,
+  createFirestoreProfileCompletionMailStore,
+  FirestoreProfileCompletionMailStore,
+  PROFILE_COMPLETION_MAILS_COLLECTION,
   FirestoreClaimInviteEmailRateLimitStore,
   FirestoreMailDeliveryLogRepository,
   MAIL_DELIVERY_LOGS_COLLECTION,
