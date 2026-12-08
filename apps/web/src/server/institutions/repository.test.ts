@@ -16,7 +16,7 @@ import {
 } from "@eduatlas/application";
 import { type Institution, type InstitutionId, InstitutionStatus } from "@eduatlas/domain";
 import { describe, expect, it, vi } from "vitest";
-import { createFallbackInstitutionDataAccess } from "./repository";
+import { createFallbackInstitutionDataAccess, InstitutionDataUnavailableError } from "./repository";
 
 function emptyPage(): InstitutionPage<Institution> {
   return createInstitutionPage({
@@ -165,5 +165,34 @@ describe("createFallbackInstitutionDataAccess admin forwarding", () => {
       cityId: "istanbul",
       limit: 8,
     });
+  });
+});
+
+describe("createFallbackInstitutionDataAccess during an outage", () => {
+  const quotaError = Object.assign(new Error("8 RESOURCE_EXHAUSTED: Quota exceeded."), { code: 8 });
+
+  it("reports a single lookup as unavailable instead of not found", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const primary = createStubPrimary();
+    primary.getBySlug = vi.fn(async () => {
+      throw quotaError;
+    });
+    const wrapped = createFallbackInstitutionDataAccess(primary, async () => createStubPrimary());
+
+    await expect(wrapped.getBySlug("var-olan-kurum")).rejects.toBeInstanceOf(
+      InstitutionDataUnavailableError,
+    );
+    // Within the retry window the local store is used; that is still an outage.
+    await expect(wrapped.getBySlug("baska-kurum")).rejects.toBeInstanceOf(
+      InstitutionDataUnavailableError,
+    );
+  });
+
+  it("still returns not found when Firestore answers", async () => {
+    const wrapped = createFallbackInstitutionDataAccess(createStubPrimary(), async () =>
+      createStubPrimary(),
+    );
+
+    await expect(wrapped.getBySlug("olmayan-kurum")).resolves.toBeNull();
   });
 });

@@ -3,9 +3,9 @@ import type {
   InstitutionAdminListPageInput,
   InstitutionListOptions,
   InstitutionRepository,
-  InstitutionUpdateOptions,
   InstitutionSearchQuery,
   InstitutionSearchRepository,
+  InstitutionUpdateOptions,
 } from "@eduatlas/application";
 import {
   getFirebaseServerEnv,
@@ -64,6 +64,18 @@ async function createLocalInstitutionDataAccess(): Promise<InstitutionDataAccess
   return createEmptyInstitutionRepository();
 }
 
+/**
+ * A single institution could not be looked up because Firestore is out of quota or
+ * unreachable. Never report this as "not found": public pages would tell search engines
+ * to drop a page that exists.
+ */
+export class InstitutionDataUnavailableError extends Error {
+  constructor() {
+    super("Institution data is temporarily unavailable.");
+    this.name = "InstitutionDataUnavailableError";
+  }
+}
+
 /** After quota errors, briefly prefer local reads — then retry Firestore (e.g. after Blaze). */
 const READ_FALLBACK_TTL_MS = 45_000;
 
@@ -110,6 +122,24 @@ export function createFallbackInstitutionDataAccess(
     };
   };
 
+  /** Like wrapRead, but a miss in the local store is an outage, not a missing record. */
+  const wrapLookup = <TArgs extends unknown[], TResult>(
+    methodName: keyof InstitutionDataAccess,
+    invoke: (repo: InstitutionDataAccess, ...args: TArgs) => Promise<TResult>,
+  ) => {
+    const read = wrapRead(methodName, async (repo, ...args: TArgs) => {
+      const result = await invoke(repo, ...args);
+      return { result, servedByFallback: repo !== primary };
+    });
+    return async (...args: TArgs): Promise<TResult> => {
+      const outcome = await read(...args);
+      if (outcome.servedByFallback && !outcome.result) {
+        throw new InstitutionDataUnavailableError();
+      }
+      return outcome.result;
+    };
+  };
+
   const wrapWrite = <TArgs extends unknown[], TResult>(
     methodName: keyof InstitutionDataAccess,
     invoke: (repo: InstitutionDataAccess, ...args: TArgs) => Promise<TResult>,
@@ -132,9 +162,11 @@ export function createFallbackInstitutionDataAccess(
   return {
     // Request-scoped memoization: avoid re-reading the same institution doc twice
     // during a single Next server render pass.
-    getById: requestCacheAsync(wrapRead("getById", (repo, id: InstitutionId) => repo.getById(id))),
+    getById: requestCacheAsync(
+      wrapLookup("getById", (repo, id: InstitutionId) => repo.getById(id)),
+    ),
     getBySlug: requestCacheAsync(
-      wrapRead("getBySlug", (repo, slug: string) => repo.getBySlug(slug)),
+      wrapLookup("getBySlug", (repo, slug: string) => repo.getBySlug(slug)),
     ),
     list: wrapRead("list", (repo, options?: InstitutionListOptions) => repo.list(options)),
     listRelatedPublishedByCity: wrapRead(
