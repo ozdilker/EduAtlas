@@ -8,6 +8,7 @@ export {
   FirestoreInstitutionSubscriptionRepository,
   INSTITUTION_SUBSCRIPTIONS_COLLECTION,
 } from "./firestore-institution-subscription-repository";
+export { createFirestoreSubscriptionExpiryRepository } from "./firestore-subscription-expiry-repository";
 export {
   createFirestorePaymentFulfillmentRepository,
   FirestorePaymentFulfillmentRepository,

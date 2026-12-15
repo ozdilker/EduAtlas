@@ -41,6 +41,13 @@ export async function getOwnerBillingView(
     ...(institution.logoUrl ? { institutionLogoUrl: institution.logoUrl } : {}),
     currentPlanCode: access.planCode,
     currentPlanName: access.planName,
+    isPaidActive: access.isPaidOrTrialing,
+    ...(access.subscription?.currentPeriodEnd
+      ? { currentPeriodEnd: access.subscription.currentPeriodEnd }
+      : {}),
+    ...(!access.isPaidOrTrialing && access.subscription?.currentPeriodEnd
+      ? { lapsedPlanCode: access.subscription.planCode }
+      : {}),
     paymentComingSoonMessage: checkoutEnabled ? "" : PAYMENT_COMING_SOON,
     checkoutEnabled,
     plans: plans.map((plan) => ({

@@ -1,6 +1,12 @@
 export type { BillingPlanRepository } from "./billing-plan-repository";
 export type { InstitutionSubscriptionRepository } from "./subscription-repository";
 export type { PaymentOrderRepository } from "./payment-order-repository";
+export {
+  EXPIRY_SWEEP_LIMIT,
+  type ExpireLapsedSubscriptionsResult,
+  expireLapsedSubscriptions,
+  type SubscriptionExpiryRepository,
+} from "./expire-lapsed-subscriptions";
 export { createInMemoryPaymentFulfillment } from "./in-memory-payment-fulfillment";
 export {
   type BuiltPaidSubscription,

@@ -27,6 +27,7 @@ export {
   createFirestoreInstitutionSubscriptionRepository,
   createFirestorePaymentFulfillmentRepository,
   createFirestorePaymentOrderRepository,
+  createFirestoreSubscriptionExpiryRepository,
   FirestoreBillingPlanRepository,
   FirestoreInstitutionSubscriptionRepository,
   FirestorePaymentOrderRepository,

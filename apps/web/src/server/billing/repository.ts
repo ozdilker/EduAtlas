@@ -3,6 +3,7 @@ import type {
   InstitutionSubscriptionRepository,
   PaymentFulfillmentRepository,
   PaymentOrderRepository,
+  SubscriptionExpiryRepository,
 } from "@eduatlas/application";
 import { createInMemoryPaymentFulfillment } from "@eduatlas/application";
 import {
@@ -26,6 +27,7 @@ import {
   createFirestoreInstitutionSubscriptionRepository,
   createFirestorePaymentFulfillmentRepository,
   createFirestorePaymentOrderRepository,
+  createFirestoreSubscriptionExpiryRepository,
   getAdminFirestore,
 } from "@eduatlas/firebase/server";
 
@@ -115,6 +117,12 @@ export function getInstitutionSubscriptionRepository(): Promise<InstitutionSubsc
     );
   }
   return subscriptionRepoPromise;
+}
+
+export function getSubscriptionExpiryRepository(): SubscriptionExpiryRepository | null {
+  return canUseFirebaseBackend()
+    ? createFirestoreSubscriptionExpiryRepository(getAdminFirestore())
+    : null;
 }
 
 export function getPaymentOrderRepository(): Promise<PaymentOrderRepository> {

@@ -21,6 +21,12 @@ export type OwnerBillingPageData = Readonly<{
   institutionLogoUrl?: string;
   currentPlanCode: string;
   currentPlanName: string;
+  /** True while a paid/trial subscription is entitled (period end in the future). */
+  isPaidActive?: boolean;
+  /** ISO end of the last paid period (active or lapsed). */
+  currentPeriodEnd?: string;
+  /** Set when a paid period has ended; the plan code the owner can renew. */
+  lapsedPlanCode?: string;
   paymentComingSoonMessage: string;
   checkoutEnabled: boolean;
   plans: readonly OwnerBillingPlanCardView[];
@@ -40,6 +46,19 @@ export type OwnerBillingPageProps = {
 };
 
 type BillingPeriod = "monthly" | "yearly";
+
+function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Istanbul",
+  }).format(new Date(iso));
+}
+
+function daysUntil(iso: string, now = Date.now()): number {
+  return Math.max(0, Math.ceil((Date.parse(iso) - now) / 86_400_000));
+}
 
 function formatTry(amount: number): string {
   return new Intl.NumberFormat("tr-TR", {
@@ -61,7 +80,7 @@ export function OwnerBillingPage({ data, onStartCheckout, className }: OwnerBill
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   async function handlePurchase(plan: OwnerBillingPlanCardView) {
-    if (!data.checkoutEnabled || !onStartCheckout || plan.code === "free" || plan.isCurrent) {
+    if (!data.checkoutEnabled || !onStartCheckout || plan.code === "free") {
       return;
     }
     setError(null);
@@ -106,6 +125,18 @@ export function OwnerBillingPage({ data, onStartCheckout, className }: OwnerBill
             <p className="ea-owner-portal__description">
               Aktif paket: <strong>{data.currentPlanName}</strong>
             </p>
+            {data.isPaidActive && data.currentPeriodEnd ? (
+              <p className="ea-owner-billing__muted" role="status">
+                Bitiş tarihi: <strong>{formatDate(data.currentPeriodEnd)}</strong> (
+                {daysUntil(data.currentPeriodEnd)} gün kaldı). Aynı paketi yenilerseniz süre
+                bitiş tarihinden itibaren uzar.
+              </p>
+            ) : data.lapsedPlanCode && data.currentPeriodEnd ? (
+              <p className="ea-owner-billing__error" role="status">
+                Üyeliğiniz {formatDate(data.currentPeriodEnd)} tarihinde sona erdi. Premium
+                avantajlarınız kapandı; paketi yeniden satın alarak devam edebilirsiniz.
+              </p>
+            ) : null}
           </header>
 
           {!data.checkoutEnabled && data.paymentComingSoonMessage ? (
@@ -172,12 +203,17 @@ export function OwnerBillingPage({ data, onStartCheckout, className }: OwnerBill
                 data.checkoutEnabled &&
                 Boolean(onStartCheckout) &&
                 !isFree &&
-                !plan.isCurrent &&
                 primaryAmount > 0;
+              const isRenewal = plan.isCurrent && Boolean(data.isPaidActive) && !isFree;
+              const buyLabel = isRenewal
+                ? "Süreyi uzat"
+                : data.lapsedPlanCode === plan.code
+                  ? "Yeniden satın al"
+                  : "Satın al";
               let ctaLabel = "Ödeme yakında";
-              if (plan.isCurrent) ctaLabel = "Mevcut paket";
-              else if (isFree) ctaLabel = "Ücretsiz";
-              else if (canBuy) ctaLabel = busyCode === plan.code ? "Hazırlanıyor…" : "Satın al";
+              if (isFree) ctaLabel = plan.isCurrent ? "Mevcut paket" : "Ücretsiz";
+              else if (canBuy) ctaLabel = busyCode === plan.code ? "Hazırlanıyor…" : buyLabel;
+              else if (plan.isCurrent) ctaLabel = "Mevcut paket";
 
               return (
                 <li

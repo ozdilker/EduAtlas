@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/billing/expire-premiums", "schedule": "0 3 * * *" }]
+}
