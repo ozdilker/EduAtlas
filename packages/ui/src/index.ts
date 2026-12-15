@@ -543,6 +543,11 @@ export { OwnerLeadTrendPlaceholder } from "./owner/owner-lead-trend-placeholder"
 export type { OwnerLeadsWorkspaceProps } from "./owner/owner-leads-workspace";
 export { OwnerLeadsWorkspace } from "./owner/owner-leads-workspace";
 export type {
+  OwnerPhoneRevealsSectionProps,
+  OwnerPhoneRevealsView,
+} from "./owner/owner-phone-reveals-section";
+export { OwnerPhoneRevealsSection } from "./owner/owner-phone-reveals-section";
+export type {
   OwnerMediaAssetView,
   OwnerMediaFormState,
   OwnerMediaPageViewData,

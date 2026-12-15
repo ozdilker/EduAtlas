@@ -1,6 +1,7 @@
 import { OwnerLeadsWorkspace } from "@eduatlas/ui";
 import { redirect } from "next/navigation";
 import { getOwnerLeadsWorkspaceView } from "@/server/owner/get-owner-portal";
+import { getOwnerPhoneReveals } from "@/server/owner/get-owner-phone-reveals";
 import { requireOwnerContext } from "@/server/owner/require-owner-context";
 import { updateOwnerLeadStatusAction } from "@/server/owner/update-owner-lead-status-action";
 
@@ -20,7 +21,10 @@ export default async function OwnerLeadsPage({ searchParams }: OwnerLeadsPagePro
   const initialView = viewParam === "pipeline" ? "pipeline" : "list";
 
   const { institutionId } = await requireOwnerContext();
-  const data = await getOwnerLeadsWorkspaceView({ institutionId });
+  const [data, phoneReveals] = await Promise.all([
+    getOwnerLeadsWorkspaceView({ institutionId }),
+    getOwnerPhoneReveals(institutionId),
+  ]);
 
   if (!data) {
     redirect("/owner/onboarding?reason=missing_institution");
@@ -34,6 +38,7 @@ export default async function OwnerLeadsPage({ searchParams }: OwnerLeadsPagePro
       action={updateOwnerLeadStatusAction}
       initialView={initialView}
       initialLeadId={initialLeadId}
+      phoneReveals={phoneReveals}
     />
   );
 }

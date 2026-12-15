@@ -9,6 +9,7 @@ import { OwnerLeadList } from "./owner-lead-list";
 import { OwnerLeadPipelineBoard } from "./owner-lead-pipeline-board";
 import type { OwnerLeadsWorkspaceView, OwnerLeadsWorkspaceViewData } from "./owner-portal-content";
 import { restoreOwnerPortalScroll, saveOwnerPortalScroll } from "./owner-portal-scroll";
+import { OwnerPhoneRevealsSection, type OwnerPhoneRevealsView } from "./owner-phone-reveals-section";
 import { OwnerPortalShell } from "./owner-portal-shell";
 
 export type OwnerLeadsWorkspaceProps = {
@@ -16,6 +17,8 @@ export type OwnerLeadsWorkspaceProps = {
   action: (formData: FormData) => Promise<void> | void;
   initialView?: OwnerLeadsWorkspaceView;
   initialLeadId?: string;
+  /** Anonymous "phone viewed" statistics; the section is hidden when omitted. */
+  phoneReveals?: OwnerPhoneRevealsView;
   className?: string;
 };
 
@@ -59,6 +62,7 @@ export function OwnerLeadsWorkspace({
   action,
   initialView = "list",
   initialLeadId,
+  phoneReveals,
   className,
 }: OwnerLeadsWorkspaceProps) {
   const listTabId = useId();
@@ -337,6 +341,8 @@ export function OwnerLeadsWorkspace({
             selectedLeadId={selectedLeadId ?? undefined}
           />
         </div>
+
+        {phoneReveals ? <OwnerPhoneRevealsSection data={phoneReveals} /> : null}
       </Container>
 
       <OwnerLeadDrawer open={Boolean(selectedLead)} onClose={() => closeLead()}>

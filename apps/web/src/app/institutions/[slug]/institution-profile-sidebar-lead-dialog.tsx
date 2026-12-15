@@ -14,6 +14,7 @@ import {
   InstitutionSidebar,
 } from "@eduatlas/ui";
 import { ANALYTICS_EVENTS, trackEvent } from "@/lib/analytics/track-event";
+import { revealInstitutionPhoneAction } from "@/server/leads/reveal-institution-phone-action";
 
 export type InstitutionProfileSidebarLeadDialogProps = {
   profile: InstitutionProfileViewData;
@@ -50,6 +51,7 @@ export function InstitutionProfileSidebarLeadDialog({
               }
             : undefined
         }
+        onRevealPhone={() => revealInstitutionPhoneAction(institutionId)}
         onClaimClick={
           claimAction
             ? () => {

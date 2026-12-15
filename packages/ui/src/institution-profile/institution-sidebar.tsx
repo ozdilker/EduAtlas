@@ -22,8 +22,14 @@ export type InstitutionSidebarProps = {
   profile: InstitutionProfileViewData;
   onLeadClick?: () => void;
   onClaimClick?: () => void;
+  /** Asks the server for the private phone; the number is never in the page HTML. */
+  onRevealPhone?: () => Promise<InstitutionPhoneRevealResult>;
   className?: string;
 };
+
+export type InstitutionPhoneRevealResult =
+  | { ok: true; phone: string; href: string }
+  | { ok: false; message: string };
 
 function toFavoriteCard(profile: InstitutionProfileViewData): InstitutionCardViewData {
   const typeSlug = profile.typeHref.replace(/^\/categories\//, "").trim();
@@ -54,9 +60,15 @@ export function InstitutionSidebar({
   profile,
   onLeadClick,
   onClaimClick,
+  onRevealPhone,
   className,
 }: InstitutionSidebarProps) {
-  const phoneHref = profile.contact.find((item) => item.id === "phone")?.href;
+  const unlockedPhoneHref = profile.contact.find((item) => item.id === "phone")?.href;
+  const [revealedPhone, setRevealedPhone] = useState<{ phone: string; href: string } | undefined>();
+  const [phoneMessage, setPhoneMessage] = useState<string | undefined>();
+  const [isPhonePending, startPhoneTransition] = useTransition();
+  const phoneHref = unlockedPhoneHref ?? revealedPhone?.href;
+  const canRevealPhone = Boolean(onRevealPhone) && profile.phoneAvailable === true && !phoneHref;
   const [shareMessage, setShareMessage] = useState<string | undefined>();
   const [isFavorite, setIsFavorite] = useState(false);
   const [isFavoritePending, startFavoriteTransition] = useTransition();
@@ -105,6 +117,20 @@ export function InstitutionSidebar({
     window.setTimeout(() => setShareMessage(undefined), 2500);
   }
 
+  function handleRevealPhone() {
+    if (!onRevealPhone) return;
+    setPhoneMessage(undefined);
+    startPhoneTransition(async () => {
+      const result = await onRevealPhone();
+      if (result.ok) {
+        setRevealedPhone({ phone: result.phone, href: result.href });
+        trackProductEvent(PRODUCT_ANALYTICS_EVENTS.PhoneClick);
+      } else {
+        setPhoneMessage(result.message);
+      }
+    });
+  }
+
   function handleFavoriteToggle() {
     const nextPressed = !isFavoriteInstitution(profile.id);
     setIsFavorite(nextPressed);
@@ -135,15 +161,22 @@ export function InstitutionSidebar({
           {profile.district}, {profile.city}
         </p>
         <div className="ea-profile-sidebar__actions">
-          {onLeadClick && !phoneHref ? (
+          {onLeadClick ? (
             <Button type="button" variant="primary" size="md" onClick={onLeadClick}>
               Bilgi Al
             </Button>
           ) : null}
-          {onLeadClick && phoneHref ? (
-            <p className="ea-profile-sidebar__unlock-note">
-              Bilgi talebiniz alındı. İletişim bilgileri açık.
-            </p>
+          {canRevealPhone ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              aria-busy={isPhonePending || undefined}
+              disabled={isPhonePending}
+              onClick={handleRevealPhone}
+            >
+              {isPhonePending ? "Yükleniyor…" : "Telefonu Görüntüle"}
+            </Button>
           ) : null}
           {profile.brochurePdfUrl ? (
             <a
@@ -189,7 +222,7 @@ export function InstitutionSidebar({
                 trackProductEvent(PRODUCT_ANALYTICS_EVENTS.PhoneClick)
               }
             >
-              Ara
+              {revealedPhone ? `Ara: ${revealedPhone.phone}` : "Ara"}
             </a>
           ) : null}
           <Button
@@ -201,6 +234,11 @@ export function InstitutionSidebar({
             Paylaş
           </Button>
         </div>
+        {phoneMessage ? (
+          <p className="ea-profile-sidebar__share-status" role="status">
+            {phoneMessage}
+          </p>
+        ) : null}
         {shareMessage ? (
           <p className="ea-profile-sidebar__share-status" role="status">
             {shareMessage}

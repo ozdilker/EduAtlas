@@ -123,6 +123,7 @@ export function toInstitutionProfileView(
     brochurePdfUrl: institution.brochurePdfUrl,
     gallery: buildGallery(institution),
     contact: buildContact(institution, options.includePrivateContact === true),
+    phoneAvailable: Boolean(institution.contact.phone),
     socialLinks: buildSocialLinks(institution),
     related: [...related],
   };

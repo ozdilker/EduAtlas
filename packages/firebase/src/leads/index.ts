@@ -15,3 +15,8 @@ export {
 } from "./firestore-lead-repository";
 export { InMemoryLeadDocumentStore } from "./in-memory-lead-document-store";
 export type { LeadDocumentRecord, LeadDocumentStore } from "./lead-document-store";
+export {
+  createFirestorePhoneRevealRepository,
+  PHONE_REVEAL_LIMITS_COLLECTION,
+  PHONE_REVEALS_COLLECTION,
+} from "./firestore-phone-reveal-repository";

@@ -28,3 +28,16 @@ export {
   publicContactChannels,
   resolveInstitutionContactSource,
 } from "./resolve-institution-contact";
+export {
+  createInMemoryPhoneRevealRepository,
+  PHONE_REVEAL_DAILY_LIMIT_PER_VISITOR,
+  phoneRevealDayKey,
+  revealInstitutionPhone,
+  summarizePhoneReveals,
+  type PhoneRevealEvent,
+  type PhoneRevealRecordInput,
+  type PhoneRevealRecordResult,
+  type PhoneRevealRepository,
+  type PhoneRevealSummary,
+  type RevealInstitutionPhoneResult,
+} from "./phone-reveal";

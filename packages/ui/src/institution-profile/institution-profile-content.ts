@@ -111,6 +111,8 @@ export type InstitutionProfileViewData = {
   workingHours: InstitutionWorkingHoursDay[];
   gallery: InstitutionGalleryItem[];
   contact: InstitutionContactItem[];
+  /** True when a private phone exists, without exposing the number. */
+  phoneAvailable?: boolean;
   socialLinks: InstitutionSocialLinkItem[];
   related: InstitutionCardViewData[];
 };
