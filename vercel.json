@@ -1,3 +1,10 @@
 {
-  "crons": [{ "path": "/api/billing/expire-premiums", "schedule": "0 3 * * *" }]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "expire-premiums": {
+      "schedule": "0 3 * * *",
+      "path": "/api/billing/expire-premiums",
+      "requestMethod": "GET"
+    }
+  }
 }
