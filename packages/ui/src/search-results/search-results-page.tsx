@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Container } from "../components/container";
 import type { InstitutionCardViewData } from "../institution/institution-card-content";
 import { PublicNextSteps } from "../layout/public-next-steps";
@@ -37,6 +38,8 @@ export type SearchResultsPageProps = {
   /** Generic-only query (no distinctive name token) — extra empty-state hint. */
   genericQueryHint?: boolean;
   className?: string;
+  topAd?: ReactNode;
+  inlineAd?: ReactNode;
 };
 
 /**
@@ -55,6 +58,8 @@ export function SearchResultsPage({
   locationRequired = false,
   genericQueryHint = false,
   className,
+  topAd,
+  inlineAd,
 }: SearchResultsPageProps) {
   const trimmedQuery = query.trim();
   const showLocationGate = Boolean(locationRequired);
@@ -87,6 +92,8 @@ export function SearchResultsPage({
               <SearchLocationGate query={trimmedQuery} filters={filters} />
             ) : (
               <>
+                {topAd}
+
                 <SearchResultsSummary
                   resultCountLabel={countLabel}
                   queryLabel={queryLabel}
@@ -126,7 +133,7 @@ export function SearchResultsPage({
                   />
                 ) : (
                   <>
-                    <SearchResultsGrid institutions={institutions} />
+                    <SearchResultsGrid institutions={institutions} inlineAd={inlineAd} />
                     {pagination ? (
                       <SearchResultsPagination
                         pagination={pagination}

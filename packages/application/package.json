@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./ai-workforce": "./src/ai-workforce/index.ts",
     "./acquisition": "./src/acquisition/index.ts",
+    "./advertising": "./src/advertising/index.ts",
     "./contact-access": "./src/contact-access/index.ts",
     "./billing-protection": "./src/billing-protection/index.ts",
     "./education-catalog": "./src/education-catalog/index.ts",

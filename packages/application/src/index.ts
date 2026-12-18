@@ -755,3 +755,4 @@ export {
   updateHomepageVisual,
   updateOrganizationContact,
 } from "./site";
+export * from "./advertising";

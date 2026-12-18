@@ -2,6 +2,7 @@ import { MetadataEngine, toInstitutionSchemaFields } from "@eduatlas/seo";
 import { getInstitutionTypeSlug, InstitutionVerification, institutionIdAsString } from "@eduatlas/domain";
 import { resolveGeoLabels } from "@eduatlas/firebase/server";
 import {
+  AdSlot,
   Container,
   InstitutionAbout,
   InstitutionAmenities,
@@ -23,6 +24,7 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { InstitutionViewTracker } from "@/lib/analytics/institution-view-tracker";
 import { getSeoSiteConfig } from "@/lib/seo-site";
+import { getSlotAd } from "@/server/advertising/get-slot-ad";
 import {
   getPublicInstitutionProfileAboveFoldBySlug,
 } from "@/server/institutions/get-public-institution-profile";
@@ -119,6 +121,16 @@ export default async function InstitutionProfileRoute({ params }: InstitutionPro
 
     const relatedPromise = loadCachedRelatedInstitutions(institution);
 
+    // Verified and premium institutions never show another institution's ad on their page.
+    const showAd =
+      institution.verification !== InstitutionVerification.Verified && !institution.isPremium;
+    const sideAd = showAd
+      ? await getSlotAd("institution_side", {
+          cityId: institution.location.cityId,
+          category: getInstitutionTypeSlug(institution.primaryType),
+        })
+      : null;
+
     return (
       <>
         <JsonLd data={pageSeo.jsonLd} />
@@ -152,6 +164,7 @@ export default async function InstitutionProfileRoute({ params }: InstitutionPro
             <div className="ea-profile-page__main">
               <InstitutionTrustStrip profile={profile} />
               <InstitutionQuickInfo facts={profile.quickFacts} />
+              {showAd ? <AdSlot slot="institution_side" ad={sideAd} /> : null}
               <InstitutionAbout description={profile.longDescription} />
               <InstitutionHighlights highlights={profile.highlights} />
               <InstitutionPrograms programs={profile.programs} />

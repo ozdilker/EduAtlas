@@ -16,6 +16,7 @@
 @import "./admin.css";
 @import "./auth.css";
 @import "./parent-profile.css";
+@import "./advertising.css";
 
 .ea-sr-only {
   position: absolute;

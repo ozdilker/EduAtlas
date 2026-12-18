@@ -728,3 +728,5 @@ export {
   space,
   typography,
 } from "./tokens";
+export { AdSlot, type AdSlotName, type AdViewData } from "./advertising/ad-slot";
+export { AdminAdsPage, type AdminAdsPageProps } from "./admin/admin-ads-page";

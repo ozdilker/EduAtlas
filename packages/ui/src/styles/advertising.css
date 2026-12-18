@@ -1,0 +1,41 @@
+.ea-ad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 16px auto;
+}
+.ea-ad__label {
+  font-size: 0.75rem;
+  color: var(--ea-color-neutral-900);
+  opacity: 0.65;
+}
+.ea-ad img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.ea-ad--search_top a {
+  aspect-ratio: 970 / 90;
+  width: min(100%, 970px);
+}
+.ea-ad--list_inline a {
+  aspect-ratio: 728 / 90;
+  width: min(100%, 728px);
+}
+.ea-ad--institution_side a {
+  aspect-ratio: 300 / 250;
+  width: min(100%, 300px);
+}
+.ea-ad a img {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .ea-ad--search_top a,
+  .ea-ad--list_inline a {
+    aspect-ratio: 320 / 100;
+  }
+}
+.ea-search-results__grid-item:empty {
+  display: none;
+}

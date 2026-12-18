@@ -1,8 +1,9 @@
 import { MetadataEngine, toSchemaListItems } from "@eduatlas/seo";
-import { CityLandingPage } from "@eduatlas/ui";
+import { AdSlot, CityLandingPage } from "@eduatlas/ui";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { getSeoSiteConfig } from "@/lib/seo-site";
+import { getSlotAd } from "@/server/advertising/get-slot-ad";
 import { getCityLandingView } from "@/server/cities/get-city-landing-view";
 import { buildTurkeyGeographySeedCatalog } from "@eduatlas/firebase/server";
 import { assertFirestoreReadsBudget, runWithFirestoreCounters } from "@eduatlas/firebase/monitoring";
@@ -41,6 +42,8 @@ export default async function CityLandingRoute({ params }: CityLandingRouteProps
 
     assertFirestoreReadsBudget("city");
 
+    const topAd = await getSlotAd("search_top", { cityId: landing.slug });
+
     const pageSeo = MetadataEngine.resolve("city", getSeoSiteConfig(), {
       citySlug: landing.slug,
       cityName: landing.name,
@@ -51,6 +54,7 @@ export default async function CityLandingRoute({ params }: CityLandingRouteProps
     return (
       <>
         <JsonLd data={pageSeo.jsonLd} />
+        <AdSlot slot="search_top" ad={topAd} />
         <CityLandingPage citySlug={landing.slug} city={landing} />
       </>
     );

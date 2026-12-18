@@ -1,0 +1,40 @@
+import { type AdRepository, createInMemoryAdRepository } from "@eduatlas/application";
+import {
+  getFirebaseServerEnv,
+  isFirebaseAdminCertConfigured,
+  shouldUseFirebaseEmulators,
+} from "@eduatlas/config";
+import type { AdCampaign } from "@eduatlas/domain";
+import { createFirestoreAdRepository, getAdminFirestore } from "@eduatlas/firebase/server";
+
+let repository: AdRepository | undefined;
+let cache: { at: number; value: readonly AdCampaign[] } | undefined;
+const TTL_MS = 5 * 60_000;
+
+function canUseFirebase(): boolean {
+  const env = getFirebaseServerEnv();
+  if (!(env.FIREBASE_ADMIN_PROJECT_ID ?? env.NEXT_PUBLIC_FIREBASE_PROJECT_ID)) return false;
+  if (shouldUseFirebaseEmulators(env)) return true;
+  return isFirebaseAdminCertConfigured(env) || Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS);
+}
+
+export function getAdRepository(): AdRepository {
+  repository ??= canUseFirebase()
+    ? createFirestoreAdRepository(getAdminFirestore())
+    : createInMemoryAdRepository();
+  return repository;
+}
+
+/** Errors are cached as "no ads" so a quota outage does not add a read to every page view. */
+export async function getCachedCampaigns(): Promise<readonly AdCampaign[]> {
+  if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
+  const value = await getAdRepository()
+    .listAll()
+    .catch(() => []);
+  cache = { at: Date.now(), value };
+  return value;
+}
+
+export function clearCampaignCache(): void {
+  cache = undefined;
+}

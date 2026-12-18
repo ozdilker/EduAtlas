@@ -1,7 +1,8 @@
 import { AppRole } from "@eduatlas/domain";
 import { MetadataEngine } from "@eduatlas/seo";
-import { SearchResultsPage } from "@eduatlas/ui";
+import { AdSlot, SearchResultsPage } from "@eduatlas/ui";
 import { JsonLd } from "@/components/json-ld";
+import { getSlotAd } from "@/server/advertising/get-slot-ad";
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import { getCurrentSession } from "@/server/auth/current-session";
 import { searchPublicInstitutions } from "@/server/institutions/search-public-institutions";
@@ -66,6 +67,15 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     filters: toSearchFiltersInput(filterOptions.active),
   });
 
+  const adTarget = {
+    cityId: firstParam(params.city) || undefined,
+    category: firstParam(params.type) || undefined,
+  };
+  const [topAd, inlineAd] = await Promise.all([
+    getSlotAd("search_top", adTarget),
+    getSlotAd("list_inline", adTarget),
+  ]);
+
   const session = await getCurrentSession();
   const isParent = session?.user.role === AppRole.Parent;
 
@@ -97,6 +107,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         isParent={isParent}
         locationRequired={view.locationRequired}
         genericQueryHint={view.genericQueryHint}
+        topAd={<AdSlot slot="search_top" ad={topAd} />}
+        inlineAd={<AdSlot slot="list_inline" ad={inlineAd} />}
       />
     </>
   );
