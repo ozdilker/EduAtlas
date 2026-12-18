@@ -61,4 +61,19 @@ describe("ClaimRequest domain", () => {
       }),
     ).toThrow(/evidenceUrl/);
   });
+
+  it("rejects Turkish characters before the @ (mail servers bounce them)", () => {
+    expect(() =>
+      createClaimRequest({
+        id: "claim_5",
+        institutionId: "seed_inst_ist_kolej_1",
+        applicantName: "Ahmet",
+        phone: "+90 532 000 00 00",
+        email: "balıkesir@example.com.tr",
+        message: "Merhaba",
+        createdAt: "2026-07-14T12:00:00.000Z",
+        updatedAt: "2026-07-14T12:00:00.000Z",
+      }),
+    ).toThrow(/Türkçe karakter/);
+  });
 });

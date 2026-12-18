@@ -29,5 +29,6 @@ export function normalizeEmail(email: string): string {
 }
 
 export function isValidEmailFormat(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  // The part before "@" must be ASCII: servers without SMTPUTF8 reject "balıkesir@…".
+  return /^[\x21-\x3f\x41-\x7e]+@[^\s@]+\.[^\s@]+$/.test(email);
 }

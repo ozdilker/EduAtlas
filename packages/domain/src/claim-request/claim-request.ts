@@ -42,6 +42,7 @@ export type CreateClaimRequestInput = {
 
 const PHONE_PATTERN = /^[+0-9()\s-]{7,20}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NON_ASCII_LOCAL_PART_PATTERN = /^[^@]*[^\u0020-\u007e][^@]*@/;
 const URL_PATTERN = /^https?:\/\/.+/i;
 
 /**
@@ -73,6 +74,14 @@ export function createClaimRequest(input: CreateClaimRequestInput): ClaimRequest
 
   if (!phone || !PHONE_PATTERN.test(phone)) {
     throw new Error("ClaimRequest.phone must be a valid phone number.");
+  }
+
+  if (email && NON_ASCII_LOCAL_PART_PATTERN.test(email)) {
+    // Mail servers without SMTPUTF8 bounce such addresses (e.g. "balıkesir@…"), so the
+    // approval e-mail with the temporary password would never arrive.
+    throw new Error(
+      "E-posta adresi Türkçe karakter (ı, ğ, ü, ş, ö, ç) içeremez. Lütfen adresi kontrol edin.",
+    );
   }
 
   if (!email || !EMAIL_PATTERN.test(email)) {
