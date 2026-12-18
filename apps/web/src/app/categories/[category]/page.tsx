@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import { getCategoryLandingView } from "@/server/categories/get-category-landing-view";
-import { getInstitutionTypeSlug, InstitutionType } from "@eduatlas/domain";
 
 type CategoryLandingRouteProps = {
   params: Promise<{
@@ -22,17 +21,7 @@ export async function generateMetadata({ params }: CategoryLandingRouteProps) {
   }).metadata;
 }
 
-const CATEGORY_SLUG_ALIASES: Record<string, InstitutionType> = Object.freeze({
-  "dil-kursu": InstitutionType.LanguageSchool,
-});
-
-export async function generateStaticParams(): Promise<{ category: string }[]> {
-  const typeSlugs = Object.values(InstitutionType).map((t) => getInstitutionTypeSlug(t));
-  const aliasSlugs = Object.keys(CATEGORY_SLUG_ALIASES);
-  const allSlugs = [...new Set([...typeSlugs, ...aliasSlugs])];
-  return allSlugs.map((category) => ({ category }));
-}
-
+// No generateStaticParams: prerendering would query Firestore on every production build.
 export const revalidate = 1800;
 
 export default async function CategoryLandingRoute({ params }: CategoryLandingRouteProps) {

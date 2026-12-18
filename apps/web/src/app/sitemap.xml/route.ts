@@ -1,4 +1,5 @@
 import { serializeSitemapIndex } from "@eduatlas/seo";
+import { connection } from "next/server";
 import {
   loadSitemapDocuments,
   SITEMAP_HTTP_CACHE_CONTROL,
@@ -12,6 +13,9 @@ export const maxDuration = 60;
  * Public sitemap index — Search Console entry point.
  */
 export async function GET(): Promise<Response> {
+  // Never prerender: a build must not scan the catalog. (`force-dynamic` would also
+  // switch off unstable_cache, so every request would rescan.)
+  await connection();
   const { snapshot, built } = await loadSitemapDocuments();
   const xml = serializeSitemapIndex(snapshot.siteUrl, built.children);
 

@@ -28,8 +28,11 @@ const SITEMAP_URLS_PER_FILE = 20_000;
 
 const SITEMAP_REVALIDATE_SECONDS = 3600;
 
-/** Institution refs change slowly; caching them for a day bounds the full-catalog reads. */
-const SITEMAP_DATA_REVALIDATE_SECONDS = 86_400;
+/**
+ * A full scan is ~37k reads, most of the free daily quota. Refs change slowly, so
+ * they are rescanned weekly; new institutions can take that long to appear.
+ */
+const SITEMAP_DATA_REVALIDATE_SECONDS = 7 * 86_400;
 
 type SitemapRefPage = Readonly<{
   readonly refs: readonly SitemapInstitutionRef[];

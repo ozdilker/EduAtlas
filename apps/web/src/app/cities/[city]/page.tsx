@@ -1,3 +1,7 @@
+import {
+  assertFirestoreReadsBudget,
+  runWithFirestoreCounters,
+} from "@eduatlas/firebase/monitoring";
 import { MetadataEngine, toSchemaListItems } from "@eduatlas/seo";
 import { AdSlot, CityLandingPage } from "@eduatlas/ui";
 import { notFound } from "next/navigation";
@@ -5,8 +9,6 @@ import { JsonLd } from "@/components/json-ld";
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import { getSlotAd } from "@/server/advertising/get-slot-ad";
 import { getCityLandingView } from "@/server/cities/get-city-landing-view";
-import { buildTurkeyGeographySeedCatalog } from "@eduatlas/firebase/server";
-import { assertFirestoreReadsBudget, runWithFirestoreCounters } from "@eduatlas/firebase/monitoring";
 
 type CityLandingRouteProps = {
   params: Promise<{
@@ -24,11 +26,8 @@ export async function generateMetadata({ params }: CityLandingRouteProps) {
   }).metadata;
 }
 
-export async function generateStaticParams(): Promise<{ city: string }[]> {
-  const catalog = buildTurkeyGeographySeedCatalog();
-  return catalog.cities.map((c) => ({ city: c.slug }));
-}
-
+// No generateStaticParams: the pages render per request anyway, and prerendering them
+// made every production build query Firestore for all 81 cities.
 export const revalidate = 1800;
 
 export default async function CityLandingRoute({ params }: CityLandingRouteProps) {
