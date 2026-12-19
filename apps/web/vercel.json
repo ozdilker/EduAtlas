@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/((?!robots\\.txt).*)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(GPTBot|meta-webindexer).*" }],
+      "mitigate": { "action": "deny" }
+    }
+  ],
   "schedules": {
     "expire-premiums": {
       "schedule": "0 3 * * *",
