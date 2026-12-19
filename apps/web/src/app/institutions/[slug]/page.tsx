@@ -20,6 +20,7 @@ import {
   PublicNextSteps,
 } from "@eduatlas/ui";
 import type { InstitutionCardViewData, InstitutionProfileViewData } from "@eduatlas/ui";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { InstitutionViewTracker } from "@/lib/analytics/institution-view-tracker";
@@ -77,7 +78,22 @@ export async function generateMetadata({ params }: InstitutionProfileRouteProps)
   }).metadata;
 }
 
+// Temporary (2026-12-19): find which crawler is using up the Firestore read quota.
+// Remove once identified. No IP address or visitor data is logged.
+async function logCrawlerIdentity() {
+  const requestHeaders = await headers();
+  console.log(
+    JSON.stringify({
+      event: "institution_request",
+      ua: requestHeaders.get("user-agent")?.slice(0, 160),
+      asn: requestHeaders.get("x-vercel-ip-as-number"),
+      country: requestHeaders.get("x-vercel-ip-country"),
+    }),
+  );
+}
+
 export default async function InstitutionProfileRoute({ params }: InstitutionProfileRouteProps) {
+  await logCrawlerIdentity();
   return runWithFirestoreCounters(async () => {
     const { slug } = await params;
     const repo = await getInstitutionRepository();
