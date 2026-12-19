@@ -1,11 +1,16 @@
+import {
+  assertFirestoreReadsBudget,
+  runWithFirestoreCounters,
+} from "@eduatlas/firebase/monitoring";
 import { MetadataEngine } from "@eduatlas/seo";
-import { HomePageView } from "@eduatlas/ui";
+import { AdSlot, HomePageView } from "@eduatlas/ui";
+import { GoogleAd } from "@/components/google-ad";
 import { JsonLd } from "@/components/json-ld";
 import { buildSeoSiteConfigFromContact, getSeoSiteConfig } from "@/lib/seo-site";
+import { getSlotAd } from "@/server/advertising/get-slot-ad";
 import { getHomeFeaturedInstitutionsView } from "@/server/institutions/get-home-featured-institutions";
 import { getHomepageVisualsView } from "@/server/site/get-homepage-visuals-view";
 import { getPublicOrganizationContact } from "@/server/site/get-public-organization-contact";
-import { assertFirestoreReadsBudget, runWithFirestoreCounters } from "@eduatlas/firebase/monitoring";
 
 const fallbackSite = getSeoSiteConfig();
 const fallbackHomeSeo = MetadataEngine.resolve("home", fallbackSite);
@@ -16,10 +21,11 @@ export const metadata = fallbackHomeSeo.metadata;
 
 export default async function HomePage() {
   return runWithFirestoreCounters(async () => {
-    const [visuals, featured, contact] = await Promise.all([
+    const [visuals, featured, contact, ad] = await Promise.all([
       getHomepageVisualsView(),
       getHomeFeaturedInstitutionsView({ cityId: null }),
       getPublicOrganizationContact().catch(() => null),
+      getSlotAd("home"),
     ]);
 
     assertFirestoreReadsBudget("home");
@@ -36,6 +42,13 @@ export default async function HomePage() {
           cityImageUrls={visuals.cityImageUrls}
           cities={visuals.cities}
           featuredInstitutions={featured.institutions}
+          ad={
+            <>
+              <AdSlot slot="home" ad={ad} />
+              {/* Own campaigns come first; Google only fills an empty slot. */}
+              {ad ? null : <GoogleAd slot={process.env.NEXT_PUBLIC_ADSENSE_HOME_SLOT} />}
+            </>
+          }
         />
       </>
     );

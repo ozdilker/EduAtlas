@@ -10,6 +10,7 @@ const SLOT_LABELS: Record<AdSlot, string> = {
   search_top: "Liste üstü",
   list_inline: "Liste arası",
   institution_side: "Kurum sayfası",
+  home: "Ana sayfa",
 };
 
 const day = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul" });

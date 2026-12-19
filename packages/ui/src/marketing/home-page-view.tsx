@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Container } from "../components/container";
 import type { InstitutionCardViewData } from "../institution/institution-card-content";
 import { cn } from "../lib/cn";
@@ -16,6 +17,8 @@ export type HomePageViewProps = {
   cities?: readonly HomeHeroCityOption[];
   featuredInstitutions?: readonly InstitutionCardViewData[];
   className?: string;
+  /** Advertising slot shown under the featured institutions. */
+  ad?: ReactNode;
 };
 
 /**
@@ -28,6 +31,7 @@ export function HomePageView({
   cities,
   featuredInstitutions = [],
   className,
+  ad,
 }: HomePageViewProps) {
   return (
     <div className={cn("ea-home-page", className)}>
@@ -38,6 +42,7 @@ export function HomePageView({
         cities={cities}
       />
       <HomeFeatured institutions={featuredInstitutions} />
+      {ad}
       <HomeCategories />
       <HomeCities cityImageUrls={cityImageUrls} />
       <HomeTrust />

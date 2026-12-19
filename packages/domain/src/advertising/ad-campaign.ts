@@ -1,4 +1,4 @@
-export const AD_SLOTS = ["search_top", "list_inline", "institution_side"] as const;
+export const AD_SLOTS = ["search_top", "list_inline", "institution_side", "home"] as const;
 export type AdSlot = (typeof AD_SLOTS)[number];
 export const AD_MONTHLY_CAPACITY = 40_000;
 

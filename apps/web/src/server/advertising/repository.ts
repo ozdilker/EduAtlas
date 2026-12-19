@@ -10,6 +10,8 @@ import { createFirestoreAdRepository, getAdminFirestore } from "@eduatlas/fireba
 let repository: AdRepository | undefined;
 let cache: { at: number; value: readonly AdCampaign[] } | undefined;
 const TTL_MS = 5 * 60_000;
+/** An ad must never hold a page back while Firestore is slow or unreachable. */
+const LOAD_TIMEOUT_MS = 1500;
 
 function canUseFirebase(): boolean {
   const env = getFirebaseServerEnv();
@@ -28,9 +30,16 @@ export function getAdRepository(): AdRepository {
 /** Errors are cached as "no ads" so a quota outage does not add a read to every page view. */
 export async function getCachedCampaigns(): Promise<readonly AdCampaign[]> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
-  const value = await getAdRepository()
-    .listAll()
-    .catch(() => []);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const value = await Promise.race([
+    getAdRepository()
+      .listAll()
+      .catch(() => []),
+    new Promise<readonly AdCampaign[]>((resolve) => {
+      timer = setTimeout(() => resolve([]), LOAD_TIMEOUT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
   cache = { at: Date.now(), value };
   return value;
 }

@@ -26,6 +26,7 @@ const fraunces = Fraunces({
 
 const site = getSeoSiteConfig();
 const googleSiteVerification = getPublicEnv().NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim();
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.siteUrl),
@@ -35,6 +36,7 @@ export const metadata: Metadata = {
   },
   description: site.defaultDescription,
   applicationName: site.siteName,
+  ...(adsenseClient ? { other: { "google-adsense-account": adsenseClient } } : {}),
   ...(googleSiteVerification
     ? {
         verification: {

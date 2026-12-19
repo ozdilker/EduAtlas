@@ -52,7 +52,7 @@ export function createFirestoreAdRepository(db: Firestore): AdRepository {
       await batch.commit();
     },
     async slotViews(sinceDay) {
-      const totals: Record<AdSlot, number> = { search_top: 0, list_inline: 0, institution_side: 0 };
+      const totals: Record<AdSlot, number> = { search_top: 0, list_inline: 0, institution_side: 0, home: 0 };
       const snapshot = await db.collection("ad_slot_stats").where("day", ">=", sinceDay).get();
       for (const doc of snapshot.docs) {
         const { slot, views } = doc.data();

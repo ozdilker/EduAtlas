@@ -9,7 +9,7 @@ export type AdViewData = {
   alt: string;
 };
 
-export type AdSlotName = "search_top" | "list_inline" | "institution_side";
+export type AdSlotName = "search_top" | "list_inline" | "institution_side" | "home";
 
 function send(body: { slotViews?: string[]; impressions?: string[] }) {
   navigator.sendBeacon?.("/api/ads/events", JSON.stringify(body));
