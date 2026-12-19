@@ -1,4 +1,5 @@
 import type { InstitutionRepository, InstitutionSearchRepository } from "@eduatlas/application";
+import { createInMemoryInstitutionPrivateContactRepository } from "../institutions/firestore-institution-private-contact-repository";
 import { FirestoreInstitutionRepository } from "../institutions/firestore-institution-repository";
 import { InMemoryInstitutionDocumentStore } from "../institutions/in-memory-institution-document-store";
 import { seedInstitutionDocumentStore } from "./seed-loader";
@@ -23,5 +24,9 @@ export async function createSeededInstitutionRepository(): Promise<
 > {
   const store = new InMemoryInstitutionDocumentStore();
   await seedInstitutionDocumentStore(store);
-  return new FirestoreInstitutionRepository({ store });
+  // Contact channels are written to a private store, as in production.
+  return new FirestoreInstitutionRepository({
+    store,
+    privateContactRepository: createInMemoryInstitutionPrivateContactRepository(),
+  });
 }

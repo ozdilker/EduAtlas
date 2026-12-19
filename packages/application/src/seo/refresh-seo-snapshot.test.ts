@@ -18,6 +18,7 @@ function setup(institutionRows: SearchConsoleRow[], options: { fail?: boolean } 
       query: async (input: { pageContains?: string; dimension: string }) => {
         if (options.fail) throw new Error("GSC 403");
         if (input.pageContains) return institutionRows;
+        if (input.dimension === "total") return [row("total", 12_300, 1_280_000)];
         return input.dimension === "page"
           ? [row("https://eduatlas.com.tr/", 3)]
           : [row("anaokulu", 2)];
@@ -69,6 +70,12 @@ describe("refreshSeoSnapshot", () => {
     expect(saved.list.rows[1].name).toBe("k119");
     expect(saved.list.rows[0].email).toBe("tie@example.com");
     expect(saved.status.lastError).toBeNull();
+  });
+
+  it("takes the summary from the site totals, not from the top rows", async () => {
+    const { deps, saved } = setup([row(url("a"), 1)]);
+    await refreshSeoSnapshot(deps);
+    expect(saved.snapshot.summary).toMatchObject({ clicks: 12_300, impressions: 1_280_000 });
   });
 
   it("merges two URLs of the same institution", async () => {

@@ -53,7 +53,7 @@ export function createServiceAccountSearchConsoleSource(options: {
           body: JSON.stringify({
             startDate: input.startDate,
             endDate: input.endDate,
-            dimensions: [input.dimension],
+            dimensions: input.dimension === "total" ? [] : [input.dimension],
             rowLimit: input.rowLimit,
             dataState: "final",
             ...(input.pageContains
@@ -82,7 +82,7 @@ export function createServiceAccountSearchConsoleSource(options: {
       };
       return (body.rows ?? [])
         .map((row) => ({
-          key: row.keys?.[0] ?? "",
+          key: row.keys?.[0] ?? (input.dimension === "total" ? "total" : ""),
           clicks: row.clicks ?? 0,
           impressions: row.impressions ?? 0,
           ctr: row.ctr ?? 0,

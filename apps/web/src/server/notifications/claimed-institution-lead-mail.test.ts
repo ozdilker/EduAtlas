@@ -29,7 +29,9 @@ vi.mock("@/server/notifications/repository", () => ({ getEmailService: async () 
 vi.mock("@/server/claims/claim-invite-token-repository", () => ({
   getClaimInviteTokenRepository: async () => ({}),
 }));
-vi.mock("@/lib/seo-site", () => ({ getSeoSiteConfig: () => ({ siteUrl: "https://example.test" }) }));
+vi.mock("@/lib/seo-site", () => ({
+  getSeoSiteConfig: () => ({ siteUrl: "https://example.test" }),
+}));
 vi.mock("../auth/authentication-service", () => ({ DEV_AUTH_SEED_USERS: [] }));
 vi.mock("../owner/owner-demo-context", () => ({
   getOwnerDemoInstitutionId: () => "inst_demo",
@@ -80,6 +82,7 @@ describe("lead e-mail for claimed institutions", () => {
 
   it("keeps inviting unclaimed institutions", async () => {
     findApprovedByInstitutionId.mockResolvedValue(null);
+    sendInstitutionClaimInviteEmail.mockResolvedValue({ status: "sent" });
 
     await sendClaimInviteEmailAfterLead({ lead, institution });
 

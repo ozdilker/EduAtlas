@@ -7,7 +7,8 @@ export type SearchConsoleRow = Readonly<{
 }>;
 
 export type SearchConsoleQuery = Readonly<{
-  readonly dimension: "page" | "query";
+  /** "total" returns a single row for the whole property, without any dimension. */
+  readonly dimension: "page" | "query" | "total";
   readonly startDate: string;
   readonly endDate: string;
   readonly rowLimit: number;

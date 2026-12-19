@@ -1,10 +1,5 @@
-import {
-  ContentPageView,
-  LEGAL_PAGE_NEXT_STEPS,
-  LEGAL_UPDATED_AT_LABEL,
-  LegalDocument,
-} from "@eduatlas/ui";
 import { MetadataEngine } from "@eduatlas/seo";
+import { ContentPageView, LEGAL_PAGE_NEXT_STEPS, LegalDocument } from "@eduatlas/ui";
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import { getPublicOrganizationContact } from "@/server/site/get-public-organization-contact";
 
@@ -25,7 +20,7 @@ export default async function CookiesPage() {
       nextSteps={[...LEGAL_PAGE_NEXT_STEPS]}
     >
       <LegalDocument
-        updatedAtLabel={LEGAL_UPDATED_AT_LABEL}
+        updatedAtLabel="19 Aralık 2026"
         sections={[
           {
             id: "nedir",
@@ -61,10 +56,21 @@ export default async function CookiesPage() {
                     toplulaştırılmış biçimde anlamak için kullanılabilir. Bu tür araçlar
                     kullanıldığında bu metin güncellenir.
                   </li>
+                  <li>
+                    <strong>Reklam:</strong> Google AdSense reklamları gösterildiğinde Google,
+                    reklam sunmak ve ölçmek için çerez kullanabilir. Bu çerezler yalnızca siz “Kabul
+                    et” seçeneğini işaretlerseniz yüklenir; reddederseniz Google reklamı
+                    gösterilmez. Ayrıntılar için{" "}
+                    <a href="https://policies.google.com/technologies/ads">
+                      Google reklam politikası
+                    </a>
+                    .
+                  </li>
                 </ul>
                 <p>
-                  EduAtlas şu aşamada üçüncü taraf reklam çerezleri kullanmamayı hedefler. Yeni
-                  araçlar eklendiğinde bu sayfa güncellenir.
+                  EduAtlas’ın kendi reklam alanları çerez kullanmaz; yalnızca toplu gösterim ve
+                  tıklama sayısı tutulur. Reklam izni seçiminizi tarayıcınızdaki site verilerini
+                  silerek sıfırlayabilirsiniz.
                 </p>
               </>
             ),
@@ -77,8 +83,8 @@ export default async function CookiesPage() {
                 <p>
                   Tarayıcı ayarlarından çerezleri silebilir, engelleyebilir veya uyarı
                   alabilirsiniz. Zorunlu çerezleri engellemek oturum ve güvenlik özelliklerini
-                  bozabilir. Cihaz/tarayıcı bazlı yönetim için ilgili tarayıcının yardım
-                  sayfalarına bakınız.
+                  bozabilir. Cihaz/tarayıcı bazlı yönetim için ilgili tarayıcının yardım sayfalarına
+                  bakınız.
                 </p>
               </>
             ),
@@ -89,10 +95,10 @@ export default async function CookiesPage() {
             children: (
               <>
                 <p>
-                  Oturum çerezleri tarayıcı kapanınca silinebilir; kalıcı çerezler amaçlarına
-                  uygun sürelerle cihazınızda kalabilir. Ayrıntılı saklama pratikleri{" "}
-                  <a href="/privacy">Gizlilik Politikası</a> ve <a href="/kvkk">KVKK</a> metinleriyle
-                  birlikte değerlendirilir.
+                  Oturum çerezleri tarayıcı kapanınca silinebilir; kalıcı çerezler amaçlarına uygun
+                  sürelerle cihazınızda kalabilir. Ayrıntılı saklama pratikleri{" "}
+                  <a href="/privacy">Gizlilik Politikası</a> ve <a href="/kvkk">KVKK</a>{" "}
+                  metinleriyle birlikte değerlendirilir.
                 </p>
               </>
             ),

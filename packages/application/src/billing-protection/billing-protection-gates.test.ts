@@ -113,8 +113,9 @@ describe("billing protection integration gates", () => {
     expect(blocked.searchNotice).toMatch(/maliyet koruması/i);
     expect(list).not.toHaveBeenCalled();
 
+    // Without a list filter the table is skipped altogether, so scope it to a city.
     const bounded = await getInstitutionAcquisitionDashboard(
-      { queue: "all" },
+      { queue: "all", cityId: "city_34" },
       {
         institutionRepository: repo,
         billingProtectionRepository: protectionRepo("PROTECTION"),

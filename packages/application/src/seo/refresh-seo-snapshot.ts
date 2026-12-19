@@ -72,7 +72,7 @@ export async function refreshSeoSnapshot(
   };
 
   try {
-    const [pages, queries, institutionPages] = await Promise.all([
+    const [pages, queries, institutionPages, [total]] = await Promise.all([
       deps.source.query({ ...dateRange, dimension: "page", rowLimit: 100 }),
       deps.source.query({ ...dateRange, dimension: "query", rowLimit: 100 }),
       deps.source.query({
@@ -81,6 +81,7 @@ export async function refreshSeoSnapshot(
         rowLimit: INSTITUTION_ROW_LIMIT,
         pageContains: "/institutions/",
       }),
+      deps.source.query({ ...dateRange, dimension: "total", rowLimit: 1 }),
     ]);
     if (pages.length === 0 || institutionPages.length === 0) {
       throw new Error("Search Console returned no page data.");
@@ -112,6 +113,16 @@ export async function refreshSeoSnapshot(
       dateRange,
       pages: pages.map(({ key, ...metrics }) => ({ url: key, ...metrics })),
       queries: queries.map(({ key, ...metrics }) => ({ query: key, ...metrics })),
+      ...(total
+        ? {
+            totals: {
+              clicks: total.clicks,
+              impressions: total.impressions,
+              ctr: total.ctr,
+              position: total.position,
+            },
+          }
+        : {}),
     });
     await deps.refreshStore.saveInstitutionList({ updatedAt: nowIso, dateRange, rows });
     await deps.snapshotRepository.saveLatest(snapshot);

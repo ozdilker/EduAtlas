@@ -66,6 +66,8 @@ export type CreateSeoSnapshotInput = Readonly<{
   readonly dateRange: SeoSnapshotDateRange;
   readonly pages: readonly SeoSnapshotPageRow[];
   readonly queries: readonly SeoSnapshotQueryRow[];
+  /** Whole-site totals. Without them the summary only covers the given rows. */
+  readonly totals?: SeoSnapshotSummary;
 }>;
 
 function sumMetric(rows: readonly { clicks: number; impressions: number }[]): {
@@ -81,9 +83,7 @@ function sumMetric(rows: readonly { clicks: number; impressions: number }[]): {
   return { clicks, impressions };
 }
 
-function weightedPosition(
-  rows: readonly { impressions: number; position: number }[],
-): number {
+function weightedPosition(rows: readonly { impressions: number; position: number }[]): number {
   let weight = 0;
   let sum = 0;
   for (const row of rows) {
@@ -97,11 +97,13 @@ function weightedPosition(
 /**
  * Builds low-CTR and mid-position opportunity lists from raw GSC rows.
  */
-export function buildSeoSnapshotOpportunities(input: Readonly<{
-  readonly pages: readonly SeoSnapshotPageRow[];
-  readonly queries: readonly SeoSnapshotQueryRow[];
-  readonly unmatchedInstitutionPages?: readonly SeoSnapshotPageRow[];
-}>): SeoSnapshotOpportunities {
+export function buildSeoSnapshotOpportunities(
+  input: Readonly<{
+    readonly pages: readonly SeoSnapshotPageRow[];
+    readonly queries: readonly SeoSnapshotQueryRow[];
+    readonly unmatchedInstitutionPages?: readonly SeoSnapshotPageRow[];
+  }>,
+): SeoSnapshotOpportunities {
   const lowCtrPages = input.pages
     .filter(
       (row) =>
@@ -158,12 +160,16 @@ export function createSeoSnapshot(input: CreateSeoSnapshotInput): SeoSnapshot {
   return Object.freeze({
     updatedAt: input.updatedAt,
     dateRange: Object.freeze({ ...input.dateRange }),
-    summary: Object.freeze({
-      clicks: totals.clicks,
-      impressions: totals.impressions,
-      ctr,
-      position: weightedPosition(positionSource),
-    }),
+    summary: Object.freeze(
+      input.totals
+        ? { ...input.totals }
+        : {
+            clicks: totals.clicks,
+            impressions: totals.impressions,
+            ctr,
+            position: weightedPosition(positionSource),
+          },
+    ),
     topPages: Object.freeze(pages.map((row) => Object.freeze({ ...row }))),
     topQueries: Object.freeze(queries.map((row) => Object.freeze({ ...row }))),
     opportunities: buildSeoSnapshotOpportunities({ pages, queries }),

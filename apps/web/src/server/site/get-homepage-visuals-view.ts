@@ -1,15 +1,11 @@
-import { getHomepageVisuals, listCities } from "@eduatlas/application";
+import { getHomepageVisuals } from "@eduatlas/application";
 import {
   cityIdAsString,
   HOMEPAGE_POPULAR_CITY_IDS,
   resolveHomepageCityImageUrl,
   resolveHomepageHeroImageUrl,
 } from "@eduatlas/domain";
-import {
-  buildTurkeyGeographySeedCatalog,
-  createSeededGeographyRepositories,
-} from "@eduatlas/firebase/server";
-import { getCityRepository } from "../geography/repository";
+import { buildTurkeyGeographySeedCatalog } from "@eduatlas/firebase/server";
 import {
   discoverLocalHomepageVisualUrls,
   getHomepageVisualsRepository,
@@ -29,20 +25,9 @@ export type HomepageVisualsView = Readonly<{
   readonly cities: readonly HomepageCityOptionView[];
 }>;
 
-function isQuotaOrUnavailableError(error: unknown): boolean {
-  if (!error || typeof error !== "object") {
-    return false;
-  }
-  const code = "code" in error ? String((error as { code?: unknown }).code) : "";
-  const message = error instanceof Error ? error.message : String(error);
-  return (
-    code === "8" ||
-    /RESOURCE_EXHAUSTED|Quota exceeded|UNAVAILABLE|DEADLINE_EXCEEDED/i.test(`${code} ${message}`)
-  );
-}
-
 /**
- * Full Türkiye city list from the local geography seed (no institution dummies).
+ * Full Türkiye city list from the local geography seed. Reading it from Firestore cost
+ * 81 reads on every home page view.
  */
 function citiesFromTurkeyGeography(): HomepageCityOptionView[] {
   return buildTurkeyGeographySeedCatalog()
@@ -52,52 +37,6 @@ function citiesFromTurkeyGeography(): HomepageCityOptionView[] {
       label: city.nameTr,
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "tr"));
-}
-
-async function loadHomeCityOptions(): Promise<HomepageCityOptionView[]> {
-  const fallback = citiesFromTurkeyGeography();
-
-  try {
-    const cityRepository = await getCityRepository();
-    const cities = await listCities({}, { cityRepository });
-    if (cities.length === 0) {
-      return fallback;
-    }
-
-    return cities
-      .map((city) => ({
-        id: cityIdAsString(city.id),
-        slug: city.slug,
-        label: city.nameTr,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label, "tr"));
-  } catch (error) {
-    if (!isQuotaOrUnavailableError(error)) {
-      console.warn(
-        "[eduatlas] Homepage city list fell back after geography failure:",
-        error instanceof Error ? error.message : error,
-      );
-    } else {
-      console.warn("[eduatlas] Homepage city list fell back after Firestore quota/unavailable.");
-    }
-
-    try {
-      const { cityRepository } = await createSeededGeographyRepositories();
-      const cities = await listCities({}, { cityRepository });
-      if (cities.length === 0) {
-        return fallback;
-      }
-      return cities
-        .map((city) => ({
-          id: cityIdAsString(city.id),
-          slug: city.slug,
-          label: city.nameTr,
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label, "tr"));
-    } catch {
-      return fallback;
-    }
-  }
 }
 
 /**
@@ -151,7 +90,7 @@ export async function getHomepageVisualsView(): Promise<HomepageVisualsView> {
     );
   }
 
-  const cities = await loadHomeCityOptions();
+  const cities = citiesFromTurkeyGeography();
 
   return {
     heroImageUrl,
