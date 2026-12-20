@@ -3,7 +3,13 @@
   "routes": [
     {
       "src": "/((?!robots\\.txt).*)",
-      "has": [{ "type": "header", "key": "user-agent", "value": ".*(GPTBot|meta-webindexer).*" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(GPTBot|meta-webindexer|meta-externalagent|SERankingBacklinksBot).*"
+        }
+      ],
       "mitigate": { "action": "deny" }
     }
   ],

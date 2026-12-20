@@ -6,10 +6,15 @@ import { getSeoSiteConfig } from "@/lib/seo-site";
 export const revalidate = 3600;
 
 /**
- * Crawlers that used up the Firestore read quota without sending visitors (2026-12-19).
+ * Crawlers that used up the Firestore read quota without sending visitors (2026-12-19/20).
  * vercel.json denies them as well; keep the two lists in step.
  */
-const BLOCKED_CRAWLERS = ["GPTBot", "meta-webindexer"];
+const BLOCKED_CRAWLERS = [
+  "GPTBot",
+  "meta-webindexer",
+  "meta-externalagent",
+  "SERankingBacklinksBot",
+];
 
 /**
  * Thin adapter: env flag + site config → SEO robots policy → Next `/robots.txt`.
