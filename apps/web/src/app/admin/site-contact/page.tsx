@@ -1,7 +1,7 @@
 import { AdminSiteContactPage } from "@eduatlas/ui";
 import { updateAdminOrganizationContactAction } from "@/server/admin/organization-contact-action";
 import { assertAdminPortalAccess } from "@/server/auth/guards";
-import { getPublicOrganizationContact } from "@/server/site/get-public-organization-contact";
+import { getStoredOrganizationContact } from "@/server/site/get-public-organization-contact";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ type PageProps = {
 export default async function AdminSiteContactRoute({ searchParams }: PageProps) {
   await assertAdminPortalAccess("/admin/site-contact");
   const params = await searchParams;
-  const contact = await getPublicOrganizationContact();
+  const contact = await getStoredOrganizationContact();
 
   return (
     <AdminSiteContactPage
@@ -27,9 +27,7 @@ export default async function AdminSiteContactRoute({ searchParams }: PageProps)
       }}
       updateAction={updateAdminOrganizationContactAction}
       {...(params.saved === "1" ? { statusMessage: "İletişim bilgileri kaydedildi." } : {})}
-      {...(params.error
-        ? { errorMessage: decodeURIComponent(params.error) }
-        : {})}
+      {...(params.error ? { errorMessage: decodeURIComponent(params.error) } : {})}
     />
   );
 }
