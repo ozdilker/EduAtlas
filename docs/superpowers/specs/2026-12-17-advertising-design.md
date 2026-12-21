@@ -1,7 +1,7 @@
 # Advertising on EduAtlas — design
 
 Date: 2026-12-17
-Status: draft, waiting for owner review. Not implemented.
+Status: phase 1 live. Phase 2 design (bottom of this file) waiting for owner approval.
 
 ## Goal
 
@@ -138,3 +138,34 @@ URL, and owner access limited to their own campaigns.
 
 - Package prices and the starting capacity.
 - Which measurement tool: Google Analytics (free) or an own page counter.
+
+## Phase 2: self-serve sale (2026-12-21)
+
+Decided by the owner: packages are sold by duration, payment is PayTR in the owner panel.
+This replaces the impression packages above.
+
+| Package | 30 days, targeting | Slots | Price + VAT |
+|---|---|---|---|
+| Başlangıç | none | `list_inline` | 750 TRY |
+| Standart | one city | `list_inline`, `institution_side` | 1,400 TRY |
+| Öne Çıkan | city and category | all, including `home` | 2,500 TRY |
+
+No impression promise. Each slot holds at most 4 running campaigns per city (`home`: 3 in
+total); a sale that would exceed this is refused before payment. Campaigns in one slot share
+views equally. The owner sees impressions and clicks.
+
+Flow: `/owner/ads` (package, images, target URL) → admin approves or rejects in `/admin/ads`,
+owner is e-mailed → owner pays with PayTR → the callback activates the campaign for 30 days.
+Only claimed institutions can buy. `/reklam` describes the packages and the content rules.
+
+Technical points:
+- Images go to Vercel Blob; the `/ads/` path rule of phase 1 is widened to Blob URLs.
+- Ad orders are their own type (`ad_orders`, merchant id prefix `AD`); plan orders are untouched.
+- Activation is transactional and idempotent. A pending order holds its slot for one hour.
+- Phase 1 hand-made campaigns keep working.
+- Cost: Blob storage for banners (cents), PayTR commission per sale, ad counter writes inside
+  the free 20k a day.
+
+Before the first sale (owner): accountant on invoicing, approve the advertiser terms, one PayTR
+test-mode payment.
+

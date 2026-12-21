@@ -1,8 +1,9 @@
 import { adDayKey } from "@eduatlas/application";
-import { AD_SLOTS, type AdSlot } from "@eduatlas/domain";
+import { AD_SLOTS, AD_UNLIMITED_QUOTA, type AdSlot, findAdPackage } from "@eduatlas/domain";
 import { AdminAdsPage } from "@eduatlas/ui";
 import { createAdCampaignAction, toggleAdCampaignAction } from "@/server/admin/ad-campaign-action";
-import { getAdRepository } from "@/server/advertising/repository";
+import { reviewAdApplicationAction } from "@/server/admin/ad-review-action";
+import { getAdRepository, getAdSalesRepository } from "@/server/advertising/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +23,29 @@ export default async function AdminAdsRoute({
 }) {
   const { notice } = await searchParams;
   const ads = getAdRepository();
-  const [campaigns, views] = await Promise.all([
+  const [applications, campaigns, views] = await Promise.all([
+    getAdSalesRepository()
+      .listApplications()
+      .catch(() => []),
     ads.listAll().catch(() => []),
     ads.slotViews(adDayKey(new Date(Date.now() - 30 * 86_400_000))).catch(() => undefined),
   ]);
 
   return (
     <AdminAdsPage
+      applications={applications
+        .filter((a) => a.status === "pending_review")
+        .map((a) => ({
+          id: a.id,
+          institutionName: a.institutionName,
+          packageName: findAdPackage(a.packageCode)?.name ?? a.packageCode,
+          targetUrl: a.targetUrl,
+          alt: a.alt,
+          images: [a.imageDesktop, a.imageMobile, a.imageSquare].filter((src): src is string =>
+            Boolean(src),
+          ),
+        }))}
+      reviewAction={reviewAdApplicationAction}
       campaigns={campaigns.map((c) => ({
         id: c.id,
         name: c.name,
@@ -36,7 +53,7 @@ export default async function AdminAdsRoute({
         targeting: [c.cityId, c.category].filter(Boolean).join(" / ") || "Tüm site",
         dates: `${day.format(new Date(c.startsAt))} – ${day.format(new Date(c.endsAt))}`,
         delivered: c.delivered,
-        quota: c.quota,
+        quota: c.quota === AD_UNLIMITED_QUOTA ? 0 : c.quota,
         clicks: c.clicks,
         active: c.active,
       }))}

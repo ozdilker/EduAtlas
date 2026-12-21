@@ -1,5 +1,7 @@
-import { handlePaytrNotification } from "@eduatlas/application";
+import { handleAdPaytrNotification, handlePaytrNotification } from "@eduatlas/application";
+import { isAdMerchantOid } from "@eduatlas/domain";
 import { NextResponse } from "next/server";
+import { clearCampaignCache, getAdSalesRepository } from "@/server/advertising/repository";
 import { getPaytrEnv, isPaytrConfigured } from "@/server/billing/paytr-env";
 import {
   getPaymentFulfillmentRepository,
@@ -37,6 +39,22 @@ export async function POST(request: Request) {
   }
 
   const env = getPaytrEnv();
+  if (isAdMerchantOid(merchantOid)) {
+    const ad = await handleAdPaytrNotification(
+      {
+        merchantOid,
+        status,
+        totalAmount,
+        hash,
+        merchantSalt: env.merchantSalt,
+        merchantKey: env.merchantKey,
+      },
+      { sales: getAdSalesRepository(), now: new Date() },
+    );
+    if (ad.kind !== "ok") return plain(ad.kind, ad.kind === "order_not_found" ? 404 : 400);
+    clearCampaignCache();
+    return plain("OK", 200);
+  }
   const [fulfillment, paymentOrders] = await Promise.all([
     getPaymentFulfillmentRepository(),
     getPaymentOrderRepository(),

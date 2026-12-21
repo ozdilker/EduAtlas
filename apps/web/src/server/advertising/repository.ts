@@ -1,11 +1,20 @@
-import { type AdRepository, createInMemoryAdRepository } from "@eduatlas/application";
+import {
+  type AdRepository,
+  type AdSalesRepository,
+  createInMemoryAdRepository,
+  createInMemoryAdSalesRepository,
+} from "@eduatlas/application";
 import {
   getFirebaseServerEnv,
   isFirebaseAdminCertConfigured,
   shouldUseFirebaseEmulators,
 } from "@eduatlas/config";
 import type { AdCampaign } from "@eduatlas/domain";
-import { createFirestoreAdRepository, getAdminFirestore } from "@eduatlas/firebase/server";
+import {
+  createFirestoreAdRepository,
+  createFirestoreAdSalesRepository,
+  getAdminFirestore,
+} from "@eduatlas/firebase/server";
 
 let repository: AdRepository | undefined;
 let cache: { at: number; value: readonly AdCampaign[] } | undefined;
@@ -25,6 +34,15 @@ export function getAdRepository(): AdRepository {
     ? createFirestoreAdRepository(getAdminFirestore())
     : createInMemoryAdRepository();
   return repository;
+}
+
+let salesRepository: AdSalesRepository | undefined;
+
+export function getAdSalesRepository(): AdSalesRepository {
+  salesRepository ??= canUseFirebase()
+    ? createFirestoreAdSalesRepository(getAdminFirestore())
+    : createInMemoryAdSalesRepository(getAdRepository());
+  return salesRepository;
 }
 
 /** Errors are cached as "no ads" so a quota outage does not add a read to every page view. */

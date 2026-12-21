@@ -12,6 +12,12 @@ export type OperatorAlert =
   | Readonly<{ kind: "claim_request"; claimRequest: ClaimRequest; institution: Institution | null }>
   | Readonly<{ kind: "institution_account"; accountId: string; name: string; email: string }>
   | Readonly<{
+      kind: "ad_application";
+      applicationId: string;
+      institutionName: string;
+      packageName: string;
+    }>
+  | Readonly<{
       kind: "parent_review";
       target: "review" | "reply";
       reviewId: string;
@@ -84,6 +90,17 @@ function describeAlert(alert: OperatorAlert, siteBaseUrl: string) {
         `E-posta: ${alert.email}`,
         "Hesap henüz bir kuruma bağlı değil. Sahiplenme talebi gelirse ayrıca mail alırsınız.",
       ],
+    };
+  }
+
+  if (alert.kind === "ad_application") {
+    return {
+      messageId: `ad_application_${alert.applicationId}`,
+      title: `Onay bekleyen reklam: ${alert.institutionName}`,
+      preview: "Yeni bir reklam başvurusu onayınızı bekliyor.",
+      bodyLines: [`Kurum: ${alert.institutionName}`, `Paket: ${alert.packageName}`],
+      ctaLabel: "Başvuruyu incele",
+      ctaHref: `${origin}/admin/ads`,
     };
   }
 

@@ -746,3 +746,4 @@ export {
 } from "./tokens";
 export { AdSlot, type AdSlotName, type AdViewData } from "./advertising/ad-slot";
 export { AdminAdsPage, type AdminAdsPageProps } from "./admin/admin-ads-page";
+export { OwnerAdsPage, type OwnerAdsPageProps } from "./owner/owner-ads-page";

@@ -267,4 +267,4 @@ export {
   getAdminStorage,
   getFirebaseAdminProviders,
 } from "./providers";
-export { createFirestoreAdRepository } from "../advertising";
+export { createFirestoreAdRepository, createFirestoreAdSalesRepository } from "../advertising";

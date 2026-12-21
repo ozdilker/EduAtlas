@@ -7,7 +7,8 @@ export function createFirestoreAdRepository(db: Firestore): AdRepository {
   const stats = (id: string, day: string) => db.collection("ad_stats").doc(`${id}_${day}`);
   return {
     async listAll() {
-      const snapshot = await campaigns.limit(100).get();
+      // Newest end date first, so finished campaigns never push running ones past the limit.
+      const snapshot = await campaigns.orderBy("endsAt", "desc").limit(100).get();
       return snapshot.docs.flatMap((doc) => {
         try {
           return [createAdCampaign({ ...(doc.data() as AdCampaign), id: doc.id })];
@@ -52,7 +53,12 @@ export function createFirestoreAdRepository(db: Firestore): AdRepository {
       await batch.commit();
     },
     async slotViews(sinceDay) {
-      const totals: Record<AdSlot, number> = { search_top: 0, list_inline: 0, institution_side: 0, home: 0 };
+      const totals: Record<AdSlot, number> = {
+        search_top: 0,
+        list_inline: 0,
+        institution_side: 0,
+        home: 0,
+      };
       const snapshot = await db.collection("ad_slot_stats").where("day", ">=", sinceDay).get();
       for (const doc of snapshot.docs) {
         const { slot, views } = doc.data();

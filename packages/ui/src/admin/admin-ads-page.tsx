@@ -13,7 +13,18 @@ export type AdminAdCampaignViewData = {
   active: boolean;
 };
 
+export type AdminAdApplicationViewData = {
+  id: string;
+  institutionName: string;
+  packageName: string;
+  targetUrl: string;
+  alt: string;
+  images: string[];
+};
+
 export type AdminAdsPageProps = {
+  applications: AdminAdApplicationViewData[];
+  reviewAction: (formData: FormData) => Promise<void>;
   campaigns: AdminAdCampaignViewData[];
   /** Page views per slot in the last 30 days, counted even when a slot was empty. */
   slotViews: { label: string; views: number }[];
@@ -37,6 +48,8 @@ const FIELDS = [
 ] as const;
 
 export function AdminAdsPage({
+  applications,
+  reviewAction,
   campaigns,
   slotViews,
   slots,
@@ -59,6 +72,52 @@ export function AdminAdsPage({
         </p>
       ) : null}
 
+      {applications.length > 0 ? (
+        <ul className="ea-admin-visuals__grid">
+          {applications.map((application) => (
+            <li key={application.id} className="ea-admin-visuals__card">
+              <div className="ea-admin-visuals__body">
+                <h2 className="ea-admin-visuals__label">
+                  Onay bekliyor: {application.institutionName} ({application.packageName})
+                </h2>
+                <p className="ea-admin-muted">{application.alt}</p>
+                <p>
+                  <a href={application.targetUrl} target="_blank" rel="noopener noreferrer">
+                    {application.targetUrl}
+                  </a>
+                </p>
+                {application.images.map((src) => (
+                  <img key={src} src={src} alt={application.alt} style={{ maxWidth: "100%" }} />
+                ))}
+                <form action={reviewAction}>
+                  <input type="hidden" name="id" value={application.id} />
+                  <label className="ea-admin-visuals__hint">
+                    Not (kuruma iletilir)
+                    <input className="ea-review-input" name="note" />
+                  </label>
+                  <button
+                    type="submit"
+                    name="decision"
+                    value="approve"
+                    className="ea-button ea-button--primary"
+                  >
+                    Onayla
+                  </button>{" "}
+                  <button
+                    type="submit"
+                    name="decision"
+                    value="reject"
+                    className="ea-button ea-button--secondary"
+                  >
+                    Reddet
+                  </button>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       <ul className="ea-admin-visuals__grid">
         {campaigns.map((campaign) => (
           <li key={campaign.id} className="ea-admin-visuals__card">
@@ -71,8 +130,8 @@ export function AdminAdsPage({
                 {campaign.slots} · {campaign.targeting} · {campaign.dates}
               </p>
               <p>
-                Gösterim {campaign.delivered} / {campaign.quota} · Tıklama {campaign.clicks} · Oran
-                %
+                Gösterim {campaign.delivered}
+                {campaign.quota ? ` / ${campaign.quota}` : ""} · Tıklama {campaign.clicks} · Oran %
                 {campaign.delivered
                   ? ((campaign.clicks / campaign.delivered) * 100).toFixed(2)
                   : "0.00"}
@@ -96,7 +155,7 @@ export function AdminAdsPage({
             <label key={field.name} className="ea-admin-visuals__hint">
               {field.label}
               <input
-                className="ea-admin-visuals__input"
+                className="ea-review-input"
                 name={field.name}
                 type={field.type}
                 required={field.required}

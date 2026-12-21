@@ -1,5 +1,6 @@
 import {
   AD_MONTHLY_CAPACITY,
+  AD_UNLIMITED_QUOTA,
   type AdCampaign,
   type AdSlot,
   type CreateAdCampaignInput,
@@ -20,6 +21,7 @@ export async function createCampaignWithCapacity(
   const campaign = createAdCampaign(input);
   const committed = (await deps.ads.listAll())
     .filter((c) => c.id !== campaign.id && c.active && Date.parse(c.endsAt) > deps.now.getTime())
+    .filter((c) => c.quota !== AD_UNLIMITED_QUOTA)
     .reduce((sum, c) => sum + Math.max(0, c.quota - c.delivered), 0);
   if (committed + campaign.quota > AD_MONTHLY_CAPACITY) {
     throw new Error(

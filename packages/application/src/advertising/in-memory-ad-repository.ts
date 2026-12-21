@@ -27,7 +27,12 @@ export function createInMemoryAdRepository(seed: readonly AdCampaign[] = []): Ad
       patch(id, { clicks: (campaigns.get(id)?.clicks ?? 0) + 1 });
     },
     async slotViews(sinceDay) {
-      const totals: Record<AdSlot, number> = { search_top: 0, list_inline: 0, institution_side: 0, home: 0 };
+      const totals: Record<AdSlot, number> = {
+        search_top: 0,
+        list_inline: 0,
+        institution_side: 0,
+        home: 0,
+      };
       for (const view of views) if (view.day >= sinceDay) totals[view.slot] += 1;
       return totals;
     },

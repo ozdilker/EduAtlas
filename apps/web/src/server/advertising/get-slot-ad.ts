@@ -11,10 +11,11 @@ export async function getSlotAd(
     now: new Date(),
   });
   if (!campaign) return null;
+  const square = slot === "institution_side" ? campaign.imageSquare : undefined;
   return {
     id: campaign.id,
-    imageDesktop: campaign.imageDesktop,
-    ...(campaign.imageMobile ? { imageMobile: campaign.imageMobile } : {}),
+    imageDesktop: square ?? campaign.imageDesktop,
+    ...(!square && campaign.imageMobile ? { imageMobile: campaign.imageMobile } : {}),
     alt: campaign.alt,
   };
 }
