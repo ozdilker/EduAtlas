@@ -10,6 +10,7 @@ import { createPaymentOrder, type PaymentOrder, PaymentOrderStatus } from "@edua
 import type { Firestore } from "firebase-admin/firestore";
 import { INSTITUTIONS_COLLECTION } from "../institutions/firestore-institution-document";
 import { countFirestoreRead, countFirestoreWrite } from "../monitoring/firestore-counter";
+import { BILLING_PLANS_COLLECTION } from "./firestore-billing-plan-repository";
 import {
   type FirestoreSubscriptionDocument,
   INSTITUTION_SUBSCRIPTIONS_COLLECTION,
@@ -61,6 +62,19 @@ export class FirestorePaymentFulfillmentRepository implements PaymentFulfillment
           )
         : null;
 
+      // Prices are only needed to convert the days left when the plan changes.
+      const prices = new Map<string, number>();
+      if (existing && existing.planCode !== order.planCode) {
+        for (const code of [existing.planCode, order.planCode]) {
+          countFirestoreRead();
+          const planSnap = await tx.get(
+            this.db.collection(BILLING_PLANS_COLLECTION).where("code", "==", code).limit(1),
+          );
+          const price = Number(planSnap.docs[0]?.data().monthlyPriceTry);
+          if (price > 0) prices.set(code, price);
+        }
+      }
+
       const nowIso = input.now.toISOString();
       const paid: PaymentOrder = createPaymentOrder({
         merchantOid: order.merchantOid,
@@ -81,6 +95,7 @@ export class FirestorePaymentFulfillmentRepository implements PaymentFulfillment
         billingPeriod: order.billingPeriod,
         merchantOid: order.merchantOid,
         existing,
+        monthlyPriceTry: (code) => prices.get(code),
         now: input.now,
       });
 

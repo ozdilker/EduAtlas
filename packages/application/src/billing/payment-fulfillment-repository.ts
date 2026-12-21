@@ -54,16 +54,43 @@ export type BuiltPaidSubscription = Readonly<{
   readonly periodEnd: Date;
 }>;
 
+/**
+ * A different plan bought while a paid period is still running: it starts now, and the days left
+ * are carried over at the value ratio of the two monthly list prices (1:1 if a price is unknown).
+ */
+function resolvePeriod(input: {
+  readonly planCode: string;
+  readonly billingPeriod: BillingPeriod;
+  readonly existing: InstitutionSubscription | null;
+  readonly monthlyPriceTry?: (planCode: string) => number | undefined;
+  readonly now: Date;
+}): { periodStart: Date; periodEnd: Date } {
+  const { existing, now } = input;
+  const remainingMs = Date.parse(existing?.currentPeriodEnd ?? "") - now.getTime();
+  if (existing && remainingMs > 0 && existing.planCode !== input.planCode) {
+    const previous = input.monthlyPriceTry?.(existing.planCode) ?? 0;
+    const next = input.monthlyPriceTry?.(input.planCode) ?? 0;
+    const ratio = previous > 0 && next > 0 ? previous / next : 1;
+    const end = computeSubscriptionPeriodEnd(now, input.billingPeriod);
+    return {
+      periodStart: new Date(now.getTime()),
+      periodEnd: new Date(end.getTime() + Math.round(remainingMs * ratio)),
+    };
+  }
+  const periodStart = resolveRenewalPeriodStart(existing?.currentPeriodEnd, now);
+  return { periodStart, periodEnd: computeSubscriptionPeriodEnd(periodStart, input.billingPeriod) };
+}
+
 export function buildPaidSubscriptionState(input: {
   readonly institutionId: string;
   readonly planCode: string;
   readonly billingPeriod: BillingPeriod;
   readonly merchantOid: string;
   readonly existing: InstitutionSubscription | null;
+  readonly monthlyPriceTry?: (planCode: string) => number | undefined;
   readonly now: Date;
 }): BuiltPaidSubscription {
-  const periodStart = resolveRenewalPeriodStart(input.existing?.currentPeriodEnd, input.now);
-  const periodEnd = computeSubscriptionPeriodEnd(periodStart, input.billingPeriod);
+  const { periodStart, periodEnd } = resolvePeriod(input);
   const nowIso = input.now.toISOString();
 
   const subscription = createInstitutionSubscription({

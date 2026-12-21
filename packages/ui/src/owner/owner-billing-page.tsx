@@ -129,7 +129,8 @@ export function OwnerBillingPage({ data, onStartCheckout, className }: OwnerBill
               <p className="ea-owner-billing__muted" role="status">
                 Bitiş tarihi: <strong>{formatDate(data.currentPeriodEnd)}</strong> (
                 {daysUntil(data.currentPeriodEnd)} gün kaldı). Aynı paketi yenilerseniz süre
-                bitiş tarihinden itibaren uzar.
+                bitiş tarihinden itibaren uzar. Başka pakete geçerseniz yeni paket hemen başlar ve
+                kalan günleriniz fiyat oranında eklenir.
               </p>
             ) : data.lapsedPlanCode && data.currentPeriodEnd ? (
               <p className="ea-owner-billing__error" role="status">

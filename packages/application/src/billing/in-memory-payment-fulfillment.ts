@@ -20,6 +20,7 @@ export function createInMemoryPaymentFulfillment(seed?: {
   readonly orders?: PaymentOrder[];
   readonly subscriptions?: InstitutionSubscription[];
   readonly premiumFlags?: Map<string, boolean>;
+  readonly monthlyPrices?: Readonly<Record<string, number>>;
 }): PaymentFulfillmentRepository & {
   readonly orders: Map<string, PaymentOrder>;
   readonly subscriptions: Map<string, InstitutionSubscription>;
@@ -76,6 +77,7 @@ export function createInMemoryPaymentFulfillment(seed?: {
           billingPeriod: order.billingPeriod,
           merchantOid: order.merchantOid,
           existing,
+          monthlyPriceTry: (code) => seed?.monthlyPrices?.[code],
           now: input.now,
         });
         subscriptions.set(order.institutionId, built.subscription);
