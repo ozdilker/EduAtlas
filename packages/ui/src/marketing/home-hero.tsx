@@ -220,6 +220,7 @@ export function HomeHero({
                 trackProductEvent(PRODUCT_ANALYTICS_EVENTS.Search, {
                   ...(city ? { city_id: city } : {}),
                   has_query: Boolean(q),
+                  ...(q ? { search_term: q } : {}),
                 });
 
                 if (q && !city) {

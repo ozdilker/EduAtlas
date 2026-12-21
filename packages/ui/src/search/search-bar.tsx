@@ -58,8 +58,10 @@ export function SearchBar({
   const currentQuery = isControlled ? query : uncontrolledQuery;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const trimmedQuery = currentQuery.trim();
     trackProductEvent(PRODUCT_ANALYTICS_EVENTS.Search, {
-      has_query: Boolean(currentQuery.trim()),
+      has_query: Boolean(trimmedQuery),
+      ...(trimmedQuery ? { search_term: trimmedQuery } : {}),
     });
     if (onSubmitQuery) {
       event.preventDefault();

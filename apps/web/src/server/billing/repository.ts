@@ -1,5 +1,7 @@
 import type {
+  BillingAdminAuditRepository,
   BillingPlanRepository,
+  InstitutionPremiumFlagRepository,
   InstitutionSubscriptionRepository,
   PaymentFulfillmentRepository,
   PaymentOrderRepository,
@@ -13,17 +15,19 @@ import {
 } from "@eduatlas/config";
 import {
   BillingPeriod,
+  type BillingPlan,
   createBillingPlan,
   createInstitutionSubscription,
   createPaymentOrder,
   DefaultBillingPlanCode,
-  type BillingPlan,
   type InstitutionSubscription,
   type PaymentOrder,
 } from "@eduatlas/domain";
 import {
   buildDefaultBillingPlans,
+  createFirestoreBillingAdminAuditRepository,
   createFirestoreBillingPlanRepository,
+  createFirestoreInstitutionPremiumFlagRepository,
   createFirestoreInstitutionSubscriptionRepository,
   createFirestorePaymentFulfillmentRepository,
   createFirestorePaymentOrderRepository,
@@ -35,6 +39,8 @@ let planRepoPromise: Promise<BillingPlanRepository> | undefined;
 let subscriptionRepoPromise: Promise<InstitutionSubscriptionRepository> | undefined;
 let paymentOrderRepoPromise: Promise<PaymentOrderRepository> | undefined;
 let fulfillmentRepoPromise: Promise<PaymentFulfillmentRepository> | undefined;
+let premiumFlagRepoPromise: Promise<InstitutionPremiumFlagRepository> | undefined;
+let auditRepoPromise: Promise<BillingAdminAuditRepository> | undefined;
 
 function canUseFirebaseBackend(): boolean {
   const env = getFirebaseServerEnv();
@@ -119,12 +125,6 @@ export function getInstitutionSubscriptionRepository(): Promise<InstitutionSubsc
   return subscriptionRepoPromise;
 }
 
-export function getSubscriptionExpiryRepository(): SubscriptionExpiryRepository | null {
-  return canUseFirebaseBackend()
-    ? createFirestoreSubscriptionExpiryRepository(getAdminFirestore())
-    : null;
-}
-
 export function getPaymentOrderRepository(): Promise<PaymentOrderRepository> {
   if (!paymentOrderRepoPromise) {
     paymentOrderRepoPromise = Promise.resolve(
@@ -147,11 +147,49 @@ export function getPaymentFulfillmentRepository(): Promise<PaymentFulfillmentRep
   return fulfillmentRepoPromise;
 }
 
+export function getInstitutionPremiumFlagRepository(): Promise<InstitutionPremiumFlagRepository> {
+  if (!premiumFlagRepoPromise) {
+    premiumFlagRepoPromise = Promise.resolve(
+      canUseFirebaseBackend()
+        ? createFirestoreInstitutionPremiumFlagRepository(getAdminFirestore())
+        : {
+            async setPremiumFlag() {
+              return;
+            },
+          },
+    );
+  }
+  return premiumFlagRepoPromise;
+}
+
+export function getSubscriptionExpiryRepository(): SubscriptionExpiryRepository | null {
+  return canUseFirebaseBackend()
+    ? createFirestoreSubscriptionExpiryRepository(getAdminFirestore())
+    : null;
+}
+
+export function getBillingAdminAuditRepository(): Promise<BillingAdminAuditRepository> {
+  if (!auditRepoPromise) {
+    auditRepoPromise = Promise.resolve(
+      canUseFirebaseBackend()
+        ? createFirestoreBillingAdminAuditRepository(getAdminFirestore())
+        : {
+            async append() {
+              return;
+            },
+          },
+    );
+  }
+  return auditRepoPromise;
+}
+
 export function resetBillingRepositoriesForTests(): void {
   planRepoPromise = undefined;
   subscriptionRepoPromise = undefined;
   paymentOrderRepoPromise = undefined;
   fulfillmentRepoPromise = undefined;
+  premiumFlagRepoPromise = undefined;
+  auditRepoPromise = undefined;
 }
 
 /** Ensure seed plans exist (idempotent upsert). */
@@ -184,7 +222,10 @@ export function emptyPlanForTests(): BillingPlan {
   });
 }
 
-export function emptyPaymentOrderForTests(merchantOid: string, institutionId: string): PaymentOrder {
+export function emptyPaymentOrderForTests(
+  merchantOid: string,
+  institutionId: string,
+): PaymentOrder {
   return createPaymentOrder({
     merchantOid,
     institutionId,

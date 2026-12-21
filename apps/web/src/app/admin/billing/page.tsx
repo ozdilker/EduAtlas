@@ -1,5 +1,6 @@
 import { AdminBillingPage } from "@eduatlas/ui";
 import { updateAdminBillingPlanAction } from "@/server/admin/billing-plan-action";
+import { grantPromoPremiumAction } from "@/server/admin/grant-promo-premium-action";
 import {
   ensureDefaultBillingPlansSeeded,
   getBillingPlanRepository,
@@ -7,9 +8,18 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminBillingRoute() {
+type AdminBillingRouteProps = {
+  searchParams?: Promise<{
+    grantNotice?: string;
+    grantNoticeTone?: string;
+  }>;
+};
+
+export default async function AdminBillingRoute({ searchParams }: AdminBillingRouteProps) {
   await ensureDefaultBillingPlansSeeded().catch(() => undefined);
   const plans = await (await getBillingPlanRepository()).listAll();
+  const params = searchParams ? await searchParams : undefined;
+  const grantStatusMessage = params?.grantNotice?.trim() || undefined;
 
   return (
     <AdminBillingPage
@@ -24,6 +34,8 @@ export default async function AdminBillingRoute() {
         sortOrder: plan.sortOrder,
       }))}
       updateAction={updateAdminBillingPlanAction}
+      grantPromoAction={grantPromoPremiumAction}
+      {...(grantStatusMessage ? { grantStatusMessage } : {})}
     />
   );
 }

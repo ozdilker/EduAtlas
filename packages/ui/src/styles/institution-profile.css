@@ -235,6 +235,19 @@
   font-size: 0.875rem;
 }
 
+.ea-profile-hero__google-rating-source {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--ea-color-text-muted);
+}
+
+.ea-profile-hero__google-rating-link {
+  font-size: 0.875rem;
+  color: var(--ea-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
 .ea-profile-parent-reviews__summary {
   display: flex;
   flex-direction: column;

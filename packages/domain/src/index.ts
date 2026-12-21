@@ -496,6 +496,7 @@ export {
   type PaymentOrder,
   PaymentOrderStatus,
   SubscriptionStatus,
+  addUtcDays,
   computeSubscriptionPeriodEnd,
   createBillingPlan,
   createInstitutionSubscription,
@@ -504,12 +505,13 @@ export {
   entitlementFlag,
   entitlementNumber,
   isSubscriptionEntitled,
+  isTimestampInFuture,
   maskEmail,
   maskMessage,
   maskPersonName,
   maskPhone,
-  resolveLeadVisibility,
   resolveInstitutionPremiumFlag,
+  resolveLeadVisibility,
   resolveRenewalPeriodStart,
 } from "./billing";
 export {

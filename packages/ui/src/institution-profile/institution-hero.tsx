@@ -78,10 +78,21 @@ export function InstitutionHero({ profile, className }: InstitutionHeroProps) {
               <span className="ea-profile-hero__google-rating-value">
                 {formatGoogleRating(profile.googleRating)}
               </span>
+              <span className="ea-profile-hero__google-rating-source">Google</span>
               {profile.googleReviewCount !== undefined ? (
                 <span className="ea-profile-hero__google-rating-count">
-                  ({formatReviewCount(profile.googleReviewCount)} Google değerlendirme)
+                  · {formatReviewCount(profile.googleReviewCount)} değerlendirme
                 </span>
+              ) : null}
+              {profile.googleBusinessMapsUrl ? (
+                <a
+                  className="ea-profile-hero__google-rating-link"
+                  href={profile.googleBusinessMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Google’da gör
+                </a>
               ) : null}
             </p>
           ) : null}

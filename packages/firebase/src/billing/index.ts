@@ -1,8 +1,17 @@
 export {
+  BILLING_ADMIN_ACTIONS_COLLECTION,
+  createFirestoreBillingAdminAuditRepository,
+  FirestoreBillingAdminAuditRepository,
+} from "./firestore-billing-admin-audit-repository";
+export {
   BILLING_PLANS_COLLECTION,
   createFirestoreBillingPlanRepository,
   FirestoreBillingPlanRepository,
 } from "./firestore-billing-plan-repository";
+export {
+  createFirestoreInstitutionPremiumFlagRepository,
+  FirestoreInstitutionPremiumFlagRepository,
+} from "./firestore-institution-premium-flag-repository";
 export {
   createFirestoreInstitutionSubscriptionRepository,
   FirestoreInstitutionSubscriptionRepository,

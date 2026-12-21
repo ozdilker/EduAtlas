@@ -157,9 +157,12 @@ export function SearchResultsSidebar({ filters, className }: SearchResultsSideba
         action="/search"
         method="get"
         onSubmit={() => {
+          const trimmedQuery = query.trim();
           trackProductEvent(PRODUCT_ANALYTICS_EVENTS.Search, {
             ...(selectedCityId ? { city_id: selectedCityId } : {}),
             ...(selectedDistrictId ? { district_id: selectedDistrictId } : {}),
+            has_query: Boolean(trimmedQuery),
+            ...(trimmedQuery ? { search_term: trimmedQuery } : {}),
           });
         }}
       >
