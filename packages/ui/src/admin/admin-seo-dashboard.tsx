@@ -107,7 +107,26 @@ export type AdminSeoOrphanedActionItem = Readonly<{
   readonly task: AdminSeoActionTaskView;
 }>;
 
+export type AdminSeoInstitutionListView = Readonly<{
+  updatedAtLabel: string | null;
+  errorMessage: string | null;
+  csvHref: string;
+  rows: readonly Readonly<{
+    institutionId: string;
+    name: string;
+    email: string | null;
+    cityLabel: string;
+    districtLabel: string;
+    ownershipLabel: string;
+    profileHref: string;
+    clicks: number;
+    impressions: number;
+    positionLabel: string;
+  }>[];
+}>;
+
 export type AdminSeoDashboardViewData = Readonly<{
+  institutionList: AdminSeoInstitutionListView;
   readonly title: string;
   readonly subtitle: string;
   readonly hasSnapshot: boolean;
@@ -292,6 +311,59 @@ function InstitutionMailLink({
   const address = email?.trim();
   if (!address) return <span className="ea-admin-muted">E-posta yok</span>;
   return <a href={institutionOutreachMailto({ email: address, name, profileHref })}>{address}</a>;
+}
+
+function InstitutionListSection({ list }: { list: AdminSeoDashboardViewData["institutionList"] }) {
+  const paging = useSeoPagination(list.rows, list.rows.map((row) => row.institutionId).join("\n"));
+  return (
+    <section aria-labelledby="admin-seo-list-heading">
+      <h2 id="admin-seo-list-heading" className="ea-admin-section-title">
+        İletişim listesi (ilk 100 kurum)
+      </h2>
+      <p className="ea-admin-muted">
+        {list.updatedAtLabel ? `Son başarılı yenileme: ${list.updatedAtLabel}` : "Henüz yenilenmedi."}
+        {list.errorMessage ? ` Son hata: ${list.errorMessage}` : ""}
+      </p>
+      {paging.total > 0 ? (
+        <>
+          <p>
+            <a href={list.csvHref}>CSV indir</a>
+          </p>
+          <div className="ea-admin-table-wrap">
+            <table className="ea-admin-table">
+              <thead>
+                <tr>
+                  <th>Kurum</th><th>E-posta</th><th>İl / ilçe</th><th>Sahiplenme</th>
+                  <th>Tıklama</th><th>Gösterim</th><th>Ortalama sıra</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paging.pageRows.map((row) => (
+                  <tr key={row.institutionId}>
+                    <td className="ea-admin-table__name"><a href={row.profileHref}>{row.name}</a></td>
+                    <td>{row.email ?? "—"}</td>
+                    <td>{row.cityLabel} / {row.districtLabel}</td>
+                    <td>{row.ownershipLabel}</td>
+                    <td>{formatInt(row.clicks)}</td>
+                    <td>{formatInt(row.impressions)}</td>
+                    <td>{row.positionLabel}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <SeoPager
+            total={paging.total}
+            currentPage={paging.currentPage}
+            totalPages={paging.totalPages}
+            pageSize={paging.pageSize}
+            onPageSize={paging.setPageSize}
+            onPage={paging.setPage}
+          />
+        </>
+      ) : null}
+    </section>
+  );
 }
 
 function SearchedInstitutionsSection({ data }: { data: AdminSeoDashboardViewData }) {
@@ -584,9 +656,12 @@ export function AdminSeoDashboard({
     {
       id: "searched",
       label: "En çok aranan",
-      content: (
-        <SearchedInstitutionsSection data={data} />
-      ),
+      content: <SearchedInstitutionsSection data={data} />,
+    },
+    {
+      id: "contacts",
+      label: "İletişim listesi",
+      content: <InstitutionListSection list={data.institutionList} />,
     },
     ...gscTabs,
     {

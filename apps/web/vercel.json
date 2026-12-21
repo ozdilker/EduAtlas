@@ -19,6 +19,11 @@
       "path": "/api/seo/refresh-sitemap",
       "requestMethod": "GET"
     },
+    "refresh-seo-snapshot": {
+      "schedule": "20 9 * * *",
+      "path": "/api/seo/refresh-snapshot",
+      "requestMethod": "GET"
+    },
     "expire-premiums": {
       "schedule": "0 3 * * *",
       "path": "/api/billing/expire-premiums",

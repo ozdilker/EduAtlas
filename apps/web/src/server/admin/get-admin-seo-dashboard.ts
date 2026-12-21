@@ -10,6 +10,7 @@ import {
   type SeoMatchedInstitution,
   type SeoOrphanedActionTask,
 } from "@eduatlas/application";
+import type { SeoInstitutionListRow } from "@eduatlas/application/seo";
 import { InstitutionVerification } from "@eduatlas/domain";
 import { resolveGeoLabels } from "@eduatlas/firebase/server";
 import type {
@@ -25,6 +26,7 @@ import type {
 import { getClaimRequestRepository } from "../claims/claim-request-repository";
 import { getInstitutionRepository } from "../institutions/repository";
 import { getGa4SnapshotRepository } from "../seo/ga4-snapshot-repository";
+import { getSeoRefreshStore } from "../seo/refresh-seo";
 import { getSeoActionTaskRepository } from "../seo/seo-action-task-repository";
 import { getSeoSnapshotRepository } from "../seo/seo-snapshot-repository";
 
@@ -57,6 +59,15 @@ function ownershipLabel(verification: InstitutionVerification): string {
     default:
       return "Sahiplenilmemiş";
   }
+}
+
+export function describeSeoListRow(row: SeoInstitutionListRow) {
+  const geo = resolveGeoLabels(row.cityId, row.districtId);
+  return {
+    city: geo.cityName || row.cityId,
+    district: geo.districtName || row.districtId,
+    ownership: ownershipLabel(row.verification),
+  };
 }
 
 function mapInstitution(
@@ -230,7 +241,37 @@ export async function getAdminSeoDashboardView(): Promise<AdminSeoDashboardViewD
     claimRequestRepository,
   });
 
+  // The stored list is optional: the rest of the page must load without it.
+  const [list, status] = await Promise.all([
+    Promise.resolve()
+      .then(() => getSeoRefreshStore().getInstitutionList())
+      .catch(() => null),
+    Promise.resolve()
+      .then(() => getSeoRefreshStore().getStatus())
+      .catch(() => null),
+  ]);
+
   return {
+    institutionList: {
+      updatedAtLabel: formatUpdatedAt(status?.lastSuccessAt ?? null),
+      errorMessage: status?.lastError ?? null,
+      csvHref: "/api/admin/seo/institutions.csv",
+      rows: (list?.rows ?? []).map((row) => {
+        const labels = describeSeoListRow(row);
+        return {
+          institutionId: row.institutionId,
+          name: row.name,
+          email: row.email,
+          cityLabel: labels.city,
+          districtLabel: labels.district,
+          ownershipLabel: labels.ownership,
+          profileHref: row.profilePath,
+          clicks: row.clicks,
+          impressions: row.impressions,
+          positionLabel: formatPosition(row.position),
+        };
+      }),
+    },
     title: "SEO ve Kurum Yönetimi",
     subtitle:
       "Search Console fırsatları, öncelikli aksiyonlar, görev takibi ve sahiplik özeti.",

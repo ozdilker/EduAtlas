@@ -19,6 +19,12 @@ const row = {
 };
 
 const data: AdminSeoDashboardViewData = {
+  institutionList: {
+    updatedAtLabel: null,
+    errorMessage: null,
+    csvHref: "/api/admin/seo/institutions.csv",
+    rows: [],
+  },
   title: "SEO",
   subtitle: "Özet",
   hasSnapshot: true,
@@ -71,14 +77,14 @@ describe("AdminSeoDashboard", () => {
   it("shows every section as a tab with only the first panel visible", () => {
     const html = render();
 
-    expect(count(html, 'role="tab"')).toBe(10);
-    expect(count(html, 'role="tabpanel"')).toBe(10);
-    expect(count(html, 'hidden=""')).toBe(9);
+    expect(count(html, 'role="tab"')).toBe(11);
+    expect(count(html, 'role="tabpanel"')).toBe(11);
+    expect(count(html, 'hidden=""')).toBe(10);
     expect(count(html, 'aria-selected="true"')).toBe(1);
   });
 
   it("drops the Search Console tabs when there is no snapshot", () => {
-    expect(count(render({ hasSnapshot: false }), 'role="tab"')).toBe(5);
+    expect(count(render({ hasSnapshot: false }), 'role="tab"')).toBe(6);
   });
 
   it("tells apart institutions with and without an e-mail address", () => {
