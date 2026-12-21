@@ -37,6 +37,7 @@ function buildInstitution(
     cityId: string;
     districtId: string;
     primaryType: InstitutionType;
+    isPremium: boolean;
   }>,
 ): Institution {
   const base = {
@@ -54,7 +55,7 @@ function buildInstitution(
     contact: { email: "info@example.com", phone: "+90 216 000 00 00" },
     socialLinks: { websiteUrl: "https://example.com" },
     shortDescription: "Firestore repository contract örneği.",
-    isPremium: true,
+    isPremium: overrides?.isPremium ?? true,
     qualityScore: overrides?.qualityScore ?? 80,
     ...timestamps,
   };
@@ -688,6 +689,33 @@ describe("FirestoreInstitutionRepository contract", () => {
     expect(related).toHaveLength(2);
     expect(related.map((item) => item.slug)).toEqual(["b-okul", "a-okul"]);
     expect(limitedSpy).toHaveBeenCalledWith("city_ist", 7);
+    expect(listSpy).not.toHaveBeenCalled();
+  });
+
+  it("listPremiumByCity returns only published Premium institutions of the city", async () => {
+    const store = new InMemoryInstitutionDocumentStore();
+    const listSpy = vi.spyOn(store, "listByCityId");
+    const repo = new FirestoreInstitutionRepository({ store });
+
+    await repo.save(buildInstitution({ id: "a", slug: "a-okul", name: "A Okul" }));
+    await repo.save(
+      buildInstitution({ id: "b", slug: "b-okul", name: "B Okul", cityId: "city_ank" }),
+    );
+    await repo.save(
+      buildInstitution({
+        id: "c",
+        slug: "c-okul",
+        name: "C Okul",
+        status: InstitutionStatus.Draft,
+      }),
+    );
+    await repo.save(
+      buildInstitution({ id: "d", slug: "d-okul", name: "D Okul", isPremium: false }),
+    );
+
+    const premium = await repo.listPremiumByCity("city_ist", 30);
+
+    expect(premium.map((item) => item.slug)).toEqual(["a-okul"]);
     expect(listSpy).not.toHaveBeenCalled();
   });
 

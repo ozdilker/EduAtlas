@@ -77,6 +77,11 @@ export interface InstitutionRepository {
   listRelatedPublishedByCity?(cityId: string, limit: number): Promise<readonly Institution[]>;
 
   /**
+   * Optional: published Premium institutions of a city, hard-capped (featured box).
+   */
+  listPremiumByCity?(cityId: string, limit: number): Promise<readonly Institution[]>;
+
+  /**
    * Optional: public /institutions browse with Firestore-level limit + cursor.
    * Must not call listAll / download the full catalog.
    */

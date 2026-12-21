@@ -352,6 +352,31 @@ export class FirestoreInstitutionDocumentStore implements InstitutionDocumentSto
     }));
   }
 
+  /** Featured box: equality filters only, so no composite index is needed. */
+  async listPublishedPremiumByCityId(
+    cityId: string,
+    limit: number,
+  ): Promise<InstitutionDocumentRecord[]> {
+    const normalized = cityId.trim();
+    const capped = Math.max(0, Math.floor(limit));
+    if (!normalized || capped === 0) {
+      return [];
+    }
+
+    countFirestoreRead();
+    const snapshot = await this.collection()
+      .where("cityId", "==", normalized)
+      .where("lifecycleStatus", "==", "published")
+      .where("isPremium", "==", true)
+      .limit(capped)
+      .get();
+
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      data: FirestoreInstitutionMapper.parseDocument(doc.data()),
+    }));
+  }
+
   /**
    * Admin listing: equality filters + orderBy + hard limit + startAfter (never listAll).
    */

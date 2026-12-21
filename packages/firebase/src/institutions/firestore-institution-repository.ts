@@ -380,6 +380,15 @@ export class FirestoreInstitutionRepository
     return Object.freeze(await this.mapRecords(records));
   }
 
+  async listPremiumByCity(cityId: string, limit: number): Promise<readonly Institution[]> {
+    if (!this.store.listPublishedPremiumByCityId) {
+      throw new Error("InstitutionDocumentStore.listPublishedPremiumByCityId is required.");
+    }
+
+    const records = await this.store.listPublishedPremiumByCityId(cityId, limit);
+    return Object.freeze(await this.mapRecords(records));
+  }
+
   async list(options: InstitutionListOptions = {}): Promise<InstitutionPage<Institution>> {
     const page = options.page ?? 1;
     const pageSize = options.pageSize ?? DEFAULT_INSTITUTION_PAGE_SIZE;

@@ -70,6 +70,13 @@ export interface InstitutionDocumentStore {
     limit: number,
   ): Promise<InstitutionDocumentRecord[]>;
   /**
+   * Published Premium institutions of a city (featured box). Equality filters, hard limit.
+   */
+  listPublishedPremiumByCityId?(
+    cityId: string,
+    limit: number,
+  ): Promise<InstitutionDocumentRecord[]>;
+  /**
    * Public published browse/search — ordered + hard-capped (no listAll).
    * Optional structured filters are applied in Firestore before limit.
    */

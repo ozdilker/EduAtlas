@@ -7,12 +7,10 @@ import { cn } from "../lib/cn";
 import { getGenericInstitutionSearchHint, getSearchStatusMessage } from "../search/search-content";
 import type { SearchFiltersViewModel } from "./build-search-href";
 import { SearchAiRecommendations } from "./search-ai-recommendations";
-import { SearchPendingTransition } from "./search-pending-transition";
-import {
-  type SearchResultsPageInfo,
-  type SearchResultsSortOption,
-} from "./search-results-content";
+import { SearchFeatured } from "./search-featured";
 import { SearchLocationGate } from "./search-location-gate";
+import { SearchPendingTransition } from "./search-pending-transition";
+import type { SearchResultsPageInfo, SearchResultsSortOption } from "./search-results-content";
 import { SearchResultsGrid } from "./search-results-grid";
 import { SearchResultsHeader } from "./search-results-header";
 import { SearchResultsPagination } from "./search-results-pagination";
@@ -40,6 +38,8 @@ export type SearchResultsPageProps = {
   className?: string;
   topAd?: ReactNode;
   inlineAd?: ReactNode;
+  /** Paid placement shown above the results, labelled "Öne çıkan". */
+  featuredInstitutions?: InstitutionCardViewData[];
 };
 
 /**
@@ -60,6 +60,7 @@ export function SearchResultsPage({
   className,
   topAd,
   inlineAd,
+  featuredInstitutions = [],
 }: SearchResultsPageProps) {
   const trimmedQuery = query.trim();
   const showLocationGate = Boolean(locationRequired);
@@ -102,6 +103,8 @@ export function SearchResultsPage({
                 />
 
                 {!loading ? <SearchAiRecommendations enabled={isParent} filters={filters} /> : null}
+
+                {!loading ? <SearchFeatured institutions={featuredInstitutions} /> : null}
 
                 {loading ? (
                   <SearchResultsSkeleton />

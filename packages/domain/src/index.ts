@@ -553,3 +553,5 @@ export {
   type DeliveryJob,
 } from "./delivery";
 export * from "./advertising";
+export type { FeaturedCandidate, FeaturedFilters } from "./institution/featured";
+export { FEATURED_LIMIT, pickFeatured } from "./institution/featured";

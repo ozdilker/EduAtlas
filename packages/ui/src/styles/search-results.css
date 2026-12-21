@@ -327,6 +327,19 @@
   width: 100%;
 }
 
+.ea-search-results__featured {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-4);
+  padding-bottom: var(--ea-space-6);
+  border-bottom: 1px solid var(--ea-color-border);
+}
+
+.ea-search-results__featured-title {
+  margin: 0;
+  font-size: var(--ea-font-size-h3);
+}
+
 .ea-search-results__grid-section {
   display: flex;
   flex-direction: column;

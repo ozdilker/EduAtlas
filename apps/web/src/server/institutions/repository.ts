@@ -180,6 +180,12 @@ export function createFallbackInstitutionDataAccess(
         return repo.listRelatedPublishedByCity(cityId, limit);
       },
     ),
+    listPremiumByCity: wrapRead("listPremiumByCity", (repo, cityId: string, limit: number) => {
+      if (!repo.listPremiumByCity) {
+        throw new Error("InstitutionRepository.listPremiumByCity is not available.");
+      }
+      return repo.listPremiumByCity(cityId, limit);
+    }),
     listPublishedBrowsePage: wrapRead(
       "listPublishedBrowsePage",
       (repo, input: { pageSize: number; cursor?: string | null }) => {

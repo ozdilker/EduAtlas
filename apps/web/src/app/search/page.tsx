@@ -2,9 +2,10 @@ import { AppRole } from "@eduatlas/domain";
 import { MetadataEngine } from "@eduatlas/seo";
 import { AdSlot, SearchResultsPage } from "@eduatlas/ui";
 import { JsonLd } from "@/components/json-ld";
-import { getSlotAd } from "@/server/advertising/get-slot-ad";
 import { getSeoSiteConfig } from "@/lib/seo-site";
+import { getSlotAd } from "@/server/advertising/get-slot-ad";
 import { getCurrentSession } from "@/server/auth/current-session";
+import { loadFeaturedInstitutions } from "@/server/institutions/load-featured-institutions";
 import { searchPublicInstitutions } from "@/server/institutions/search-public-institutions";
 import {
   getSearchFilterOptions,
@@ -76,6 +77,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     getSlotAd("list_inline", adTarget),
   ]);
 
+  const featured = await loadFeaturedInstitutions({
+    text: query,
+    page,
+    cursor,
+    filters: toSearchFiltersInput(filterOptions.active),
+  });
+
   const session = await getCurrentSession();
   const isParent = session?.user.role === AppRole.Parent;
 
@@ -100,6 +108,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <SearchResultsPage
         query={view.query}
         institutions={[...view.institutions]}
+        featuredInstitutions={featured}
         resultCount={view.result.page.totalItems}
         pagination={pagination}
         nextCursor={view.nextCursor}

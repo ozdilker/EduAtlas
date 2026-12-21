@@ -185,6 +185,22 @@ export class InMemoryInstitutionDocumentStore implements InstitutionDocumentStor
       }));
   }
 
+  async listPublishedPremiumByCityId(
+    cityId: string,
+    limit: number,
+  ): Promise<InstitutionDocumentRecord[]> {
+    const normalized = cityId.trim();
+    return [...this.documents.entries()]
+      .filter(
+        ([, data]) =>
+          data.cityId === normalized &&
+          data.lifecycleStatus === "published" &&
+          data.isPremium === true,
+      )
+      .slice(0, Math.max(0, Math.floor(limit)))
+      .map(([id, data]) => ({ id, data: structuredClone(data) }));
+  }
+
   async listPublishedByCityIdLimited(
     cityId: string,
     limit: number,
