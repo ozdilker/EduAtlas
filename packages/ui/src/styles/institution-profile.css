@@ -235,6 +235,94 @@
   font-size: 0.875rem;
 }
 
+.ea-profile-parent-reviews__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-4);
+}
+
+.ea-profile-parent-reviews__average {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ea-profile-parent-reviews__count {
+  font-weight: 400;
+  color: var(--ea-color-text-muted);
+}
+
+.ea-profile-parent-reviews__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-4);
+}
+
+.ea-profile-parent-reviews__item {
+  padding: var(--ea-space-3) 0;
+  border-top: 1px solid color-mix(in srgb, var(--ea-color-border) 80%, transparent);
+}
+
+.ea-profile-parent-reviews__item:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.ea-profile-parent-reviews__rating {
+  margin: 0 0 var(--ea-space-1);
+  color: #c47a12;
+  letter-spacing: 0.05em;
+}
+
+.ea-profile-parent-reviews__rating-empty {
+  opacity: 0.25;
+}
+
+.ea-profile-parent-reviews__text {
+  margin: 0;
+  color: var(--ea-color-text);
+  line-height: 1.5;
+}
+
+.ea-profile-parent-reviews__meta {
+  margin: var(--ea-space-1) 0 0;
+  font-size: 0.8125rem;
+  color: var(--ea-color-text-muted);
+}
+
+.ea-profile-parent-reviews__reply {
+  margin-top: var(--ea-space-3);
+  padding-left: var(--ea-space-4);
+  border-left: 2px solid var(--ea-color-border);
+}
+
+.ea-profile-parent-reviews__reply-label {
+  margin: 0 0 var(--ea-space-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ea-profile-parent-reviews__form-wrap {
+  margin-top: var(--ea-space-6);
+  padding-top: var(--ea-space-4);
+  border-top: 1px solid color-mix(in srgb, var(--ea-color-border) 80%, transparent);
+}
+
+.ea-profile-parent-reviews__form-title {
+  margin: 0 0 var(--ea-space-3);
+  font-size: 1rem;
+}
+
+.ea-profile-parent-reviews__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-3);
+  max-width: 36rem;
+}
+
 .ea-profile-trust {
   padding: var(--ea-space-4) 0;
 }
@@ -1045,4 +1133,32 @@ a.ea-profile-social__value:hover {
 .ea-profile-album__button:hover,
 .ea-profile-album__button:focus-visible {
   background: rgb(255 255 255 / 14%);
+}
+
+.ea-review-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ea-review-input {
+  width: 100%;
+  padding: var(--ea-space-3);
+  border: 1px solid var(--ea-color-border);
+  border-radius: var(--ea-radius-sm);
+  background: var(--ea-color-surface);
+  color: var(--ea-color-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.ea-review-status {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ea-review-status[data-tone="error"] {
+  color: var(--ea-color-danger, #b3261e);
 }

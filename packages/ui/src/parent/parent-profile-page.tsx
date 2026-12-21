@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { LogoutButton } from "../auth/logout-button";
 import { getButtonClassName } from "../components/button-classes";
 import { Container } from "../components/container";
@@ -20,6 +20,8 @@ export type ParentProfilePageProps = {
   email: string;
   logoutAction?: () => Promise<void>;
   className?: string;
+  /** Extra server-rendered sections, e.g. the parent's reviews. */
+  children?: ReactNode;
 };
 
 const COMPARE_LIMIT = 3;
@@ -32,6 +34,7 @@ export function ParentProfilePage({
   email,
   logoutAction,
   className,
+  children,
 }: ParentProfilePageProps) {
   const [favorites, setFavorites] = useState<InstitutionCardViewData[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -87,9 +90,7 @@ export function ParentProfilePage({
   function goToSearch(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
     const cityId = getLastSearchCityId();
-    window.location.assign(
-      cityId ? `/search?city=${encodeURIComponent(cityId)}` : "/search",
-    );
+    window.location.assign(cityId ? `/search?city=${encodeURIComponent(cityId)}` : "/search");
   }
 
   const greeting = displayName?.trim() || email;
@@ -116,6 +117,8 @@ export function ParentProfilePage({
           </div>
         </header>
 
+        {children}
+
         <section className="ea-parent-profile__section" aria-labelledby="parent-favorites-heading">
           <div className="ea-parent-profile__section-head">
             <div>
@@ -131,7 +134,11 @@ export function ParentProfilePage({
               </p>
             </div>
             {favorites.length > 0 ? (
-              <button type="button" className="ea-parent-profile__text-action" onClick={clearFavorites}>
+              <button
+                type="button"
+                className="ea-parent-profile__text-action"
+                onClick={clearFavorites}
+              >
                 Tümünü temizle
               </button>
             ) : null}
@@ -193,7 +200,8 @@ export function ParentProfilePage({
                 Favorileri kıyasla
               </h2>
               <p className="ea-parent-profile__section-copy">
-                En fazla {COMPARE_LIMIT} kurumu seçerek tür, konum ve puan bilgilerini yan yana görün.
+                En fazla {COMPARE_LIMIT} kurumu seçerek tür, konum ve puan bilgilerini yan yana
+                görün.
               </p>
             </div>
           </div>

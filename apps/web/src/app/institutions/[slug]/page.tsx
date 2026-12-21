@@ -1,6 +1,19 @@
-import { MetadataEngine, toInstitutionSchemaFields } from "@eduatlas/seo";
-import { getInstitutionTypeSlug, InstitutionVerification, institutionIdAsString } from "@eduatlas/domain";
+import { listPublishedParentReviews } from "@eduatlas/application";
+import {
+  canAccessParentPortal,
+  DEFAULT_ORGANIZATION_CONTACT_EMAIL,
+  getInstitutionTypeSlug,
+  InstitutionVerification,
+  institutionIdAsString,
+  parentReviewIdAsString,
+} from "@eduatlas/domain";
+import {
+  assertFirestoreReadsBudget,
+  runWithFirestoreCounters,
+} from "@eduatlas/firebase/monitoring";
 import { resolveGeoLabels } from "@eduatlas/firebase/server";
+import { MetadataEngine, toInstitutionSchemaFields } from "@eduatlas/seo";
+import type { InstitutionCardViewData, InstitutionProfileViewData } from "@eduatlas/ui";
 import {
   AdSlot,
   Container,
@@ -12,6 +25,7 @@ import {
   InstitutionHero,
   InstitutionHighlights,
   InstitutionLocation,
+  InstitutionParentReviews,
   InstitutionPrograms,
   InstitutionQuickInfo,
   InstitutionRelated,
@@ -19,24 +33,24 @@ import {
   InstitutionWorkingHours,
   PublicNextSteps,
 } from "@eduatlas/ui";
-import type { InstitutionCardViewData, InstitutionProfileViewData } from "@eduatlas/ui";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
 import { InstitutionViewTracker } from "@/lib/analytics/institution-view-tracker";
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import { getSlotAd } from "@/server/advertising/get-slot-ad";
-import {
-  getPublicInstitutionProfileAboveFoldBySlug,
-} from "@/server/institutions/get-public-institution-profile";
-import { loadCachedRelatedInstitutions } from "@/server/institutions/load-cached-related-institutions";
-import { getInstitutionTypeLabel } from "@/server/institutions/to-profile-view";
-import { getInstitutionRepository } from "@/server/institutions/repository";
+import { getCurrentSession } from "@/server/auth/current-session";
 import { submitInstitutionClaimAction } from "@/server/claims/submit-institution-claim-action";
+import { getPublicInstitutionProfileAboveFoldBySlug } from "@/server/institutions/get-public-institution-profile";
+import { loadCachedRelatedInstitutions } from "@/server/institutions/load-cached-related-institutions";
+import { getInstitutionRepository } from "@/server/institutions/repository";
+import { getInstitutionTypeLabel } from "@/server/institutions/to-profile-view";
 import { hasInstitutionContactUnlock } from "@/server/leads/contact-unlock-cookie";
 import { submitInstitutionLeadAction } from "@/server/leads/submit-institution-lead-action";
+import { formatReviewDate } from "@/server/parent-reviews/format-review-date";
+import { getParentReviewRepository } from "@/server/parent-reviews/repository";
+import { submitParentReviewAction } from "@/server/parent-reviews/submit-parent-review-action";
 import { InstitutionProfileSidebarLeadDialog } from "./institution-profile-sidebar-lead-dialog";
-import { Suspense } from "react";
-import { assertFirestoreReadsBudget, runWithFirestoreCounters } from "@eduatlas/firebase/monitoring";
 
 type InstitutionProfileRouteProps = {
   params: Promise<{
@@ -48,7 +62,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: InstitutionProfileRouteProps) {
   const { slug } = await params;
-  // Metadata and JSON-LD stay locked. The preview fixture route is not involved.
+  // Metadata/JSON-LD never include private contact — always load locked view.
   const result = await getPublicInstitutionProfileAboveFoldBySlug(slug, {
     includePrivateContact: false,
   });
@@ -173,6 +187,13 @@ export default async function InstitutionProfileRoute({ params }: InstitutionPro
               <InstitutionFaqs faqs={profile.faqs} />
 
               <Suspense fallback={null}>
+                <InstitutionParentReviewsBlock
+                  institutionId={institutionIdAsString(institution.id)}
+                  institutionSlug={institution.slug}
+                />
+              </Suspense>
+
+              <Suspense fallback={null}>
                 <InstitutionBelowFold profile={profile} relatedPromise={relatedPromise} />
               </Suspense>
             </div>
@@ -181,6 +202,48 @@ export default async function InstitutionProfileRoute({ params }: InstitutionPro
       </>
     );
   });
+}
+
+async function InstitutionParentReviewsBlock({
+  institutionId,
+  institutionSlug,
+}: {
+  institutionId: string;
+  institutionSlug: string;
+}) {
+  const session = await getCurrentSession();
+  // Fail-open: a quota error must not take the profile page down.
+  const published = await getParentReviewRepository()
+    .then((parentReviewRepository) =>
+      listPublishedParentReviews({ institutionId, limit: 5 }, { parentReviewRepository }),
+    )
+    .catch(() => ({ reviews: [], publishedCount: 0, averageRating: null }));
+  const isParentAuthenticated = Boolean(session && canAccessParentPortal(session.user.role));
+  const profilePath = `/institutions/${institutionSlug}`;
+
+  return (
+    <InstitutionParentReviews
+      institutionId={institutionId}
+      averageRating={published.averageRating}
+      publishedCount={published.publishedCount}
+      reviews={published.reviews.map((review) => ({
+        id: parentReviewIdAsString(review.id),
+        rating: review.rating,
+        reviewText: review.reviewText,
+        createdAtLabel: formatReviewDate(review.createdAt),
+        authorInitials: review.authorInitials,
+        ...(review.replyText && review.replyStatus === "published"
+          ? { replyText: review.replyText }
+          : {}),
+        reportHref: `mailto:${DEFAULT_ORGANIZATION_CONTACT_EMAIL}?subject=${encodeURIComponent(
+          `Yorum bildirimi: ${parentReviewIdAsString(review.id)}`,
+        )}`,
+      }))}
+      isParentAuthenticated={isParentAuthenticated}
+      loginHref={`/veli/giris?next=${encodeURIComponent(profilePath)}`}
+      submitAction={submitParentReviewAction}
+    />
+  );
 }
 
 async function InstitutionBelowFold({

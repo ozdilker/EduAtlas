@@ -73,6 +73,11 @@ export type {
 } from "./admin/admin-billing-page";
 export { AdminBillingPage } from "./admin/admin-billing-page";
 export type {
+  AdminParentReviewRow,
+  AdminParentReviewsPageProps,
+} from "./admin/admin-parent-reviews-page";
+export { AdminParentReviewsPage } from "./admin/admin-parent-reviews-page";
+export type {
   AdminSiteContactFormValues,
   AdminSiteContactPageProps,
 } from "./admin/admin-site-contact-page";
@@ -153,6 +158,7 @@ export {
 } from "./auth";
 export type { ParentProfilePageProps } from "./parent/parent-profile-page";
 export { ParentProfilePage } from "./parent/parent-profile-page";
+export { ParentOwnReviews, type ParentOwnReviewRow } from "./parent/parent-own-reviews";
 export {
   FAVORITES_STORAGE_KEY,
   isFavoriteInstitution,
@@ -316,6 +322,11 @@ export { InstitutionAbout } from "./institution-profile/institution-about";
 export type { InstitutionFaqsProps } from "./institution-profile/institution-faqs";
 export { InstitutionFaqs } from "./institution-profile/institution-faqs";
 export type {
+  InstitutionParentReviewItem,
+  InstitutionParentReviewsProps,
+} from "./institution-profile/institution-parent-reviews";
+export { InstitutionParentReviews } from "./institution-profile/institution-parent-reviews";
+export type {
   InstitutionLeadCTAProps,
   LeadFormActionState,
 } from "./institution-profile/institution-lead-cta";
@@ -461,6 +472,11 @@ export type {
 } from "./owner/owner-insights-content";
 export type { OwnerInsightsPageProps } from "./owner/owner-insights-page";
 export { OwnerInsightsPage } from "./owner/owner-insights-page";
+export {
+  OwnerReviewsPage,
+  type OwnerReviewRow,
+  type OwnerReviewsPageProps,
+} from "./owner/owner-reviews-page";
 export type {
   OwnerBillingCheckoutResult,
   OwnerBillingPageData,

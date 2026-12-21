@@ -1,10 +1,10 @@
+import { MetadataEngine } from "@eduatlas/seo";
 import {
   ContentPageView,
   LEGAL_PAGE_NEXT_STEPS,
   LEGAL_UPDATED_AT_LABEL,
   LegalDocument,
 } from "@eduatlas/ui";
-import { MetadataEngine } from "@eduatlas/seo";
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import { getPublicOrganizationContact } from "@/server/site/get-public-organization-contact";
 
@@ -50,8 +50,7 @@ export default async function PrivacyPage() {
                 <p>
                   Veri sorumlusu: <strong>EduAtlas</strong>
                   <br />
-                  İletişim:{" "}
-                  <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>
+                  İletişim: <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>
                 </p>
               </>
             ),
@@ -70,6 +69,10 @@ export default async function PrivacyPage() {
                   <li>
                     <strong>Hesap / kurum paneli:</strong> kimlik/iletişim bilgileri, kurum profili
                     içerikleri, yetkilendirme kayıtları
+                  </li>
+                  <li>
+                    <strong>Veli yorumları:</strong> puan, yorum metni ve adın baş harfleri. Onaydan
+                    sonra kurum sayfasında herkese açık yayınlanır; veli profilinden silinebilir
                   </li>
                   <li>
                     <strong>Teknik:</strong> IP, tarayıcı/cihaz bilgisi, çerez ve benzeri

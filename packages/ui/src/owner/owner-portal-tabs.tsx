@@ -7,6 +7,7 @@ export type OwnerPortalTabId =
   | "overview"
   | "leads"
   | "insights"
+  | "reviews"
   | "profile"
   | "onboarding"
   | "billing";
@@ -23,6 +24,7 @@ const TABS: readonly { id: OwnerPortalTabId; label: string; href: string }[] = [
   { id: "overview", label: "Özet", href: "/owner" },
   { id: "leads", label: "Talepler", href: "/owner/leads" },
   { id: "insights", label: "İçgörüler", href: "/owner/insights" },
+  { id: "reviews", label: "Yorumlar", href: "/owner/reviews" },
   { id: "profile", label: "Profil", href: "/owner/profile" },
   { id: "billing", label: "Üyelik", href: "/owner/billing" },
 ] as const;

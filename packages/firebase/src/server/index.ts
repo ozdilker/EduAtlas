@@ -157,6 +157,11 @@ export {
   NOTIFICATIONS_COLLECTION,
 } from "../notifications";
 export {
+  createFirestoreParentReviewRepository,
+  FirestoreParentReviewRepository,
+  INSTITUTION_PARENT_REVIEWS_COLLECTION,
+} from "../parent-reviews";
+export {
   createFirestoreOutreachRepositories,
   deliveryJobDocId,
   FirestoreCampaignLogRepository,

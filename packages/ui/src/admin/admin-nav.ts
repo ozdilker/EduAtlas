@@ -23,6 +23,7 @@ export function buildAdminNavItems(badges: AdminNavBadges = {}): readonly AdminS
     { id: "site-contact", label: "İletişim bilgileri", href: "/admin/site-contact" },
     { id: "billing", label: "Paketler", href: "/admin/billing" },
     { id: "ads", label: "Reklamlar", href: "/admin/ads" },
+    { id: "parent-reviews", label: "Veli yorumları", href: "/admin/parent-reviews" },
     { id: "outreach", label: "Growth Center", href: "/admin/outreach" },
     {
       id: "review",

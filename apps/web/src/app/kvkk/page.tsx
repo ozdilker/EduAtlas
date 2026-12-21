@@ -1,10 +1,10 @@
+import { MetadataEngine } from "@eduatlas/seo";
 import {
   ContentPageView,
   LEGAL_PAGE_NEXT_STEPS,
   LEGAL_UPDATED_AT_LABEL,
   LegalDocument,
 } from "@eduatlas/ui";
-import { MetadataEngine } from "@eduatlas/seo";
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import { getPublicOrganizationContact } from "@/server/site/get-public-organization-contact";
 
@@ -34,16 +34,15 @@ export default async function KvkkPage() {
               <>
                 <p>
                   6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca kişisel
-                  verileriniz; veri sorumlusu sıfatıyla <strong>EduAtlas</strong> tarafından
-                  aşağıda açıklanan kapsamda işlenebilir.
+                  verileriniz; veri sorumlusu sıfatıyla <strong>EduAtlas</strong> tarafından aşağıda
+                  açıklanan kapsamda işlenebilir.
                 </p>
                 <p>
-                  İletişim:{" "}
-                  <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>
+                  İletişim: <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>
                 </p>
                 <p>
-                  Ticari unvan, açık adres ve MERSİS bilgileri ileride bu metne eklenecektir. Şimdilik
-                  başvurular e-posta yoluyla alınır.
+                  Ticari unvan, açık adres ve MERSİS bilgileri ileride bu metne eklenecektir.
+                  Şimdilik başvurular e-posta yoluyla alınır.
                 </p>
               </>
             ),
@@ -57,6 +56,10 @@ export default async function KvkkPage() {
                   <li>Kimlik (ad, soyad)</li>
                   <li>İletişim (telefon, e-posta)</li>
                   <li>Talep / mesaj içeriği ve tercih edilen iletişim zamanı</li>
+                  <li>
+                    Veli yorumları: puan, yorum metni ve adın baş harfleri (onaydan sonra kurum
+                    sayfasında herkese açık yayınlanır; veli profilinden silinebilir)
+                  </li>
                   <li>İşlem güvenliği (IP, oturum, log, çerez tanımlayıcıları)</li>
                   <li>
                     Kurum paneli kullanıcıları için hesap ve yetki bilgileri; kurum profiline
@@ -94,10 +97,10 @@ export default async function KvkkPage() {
               <>
                 <p>
                   Lead sürecinde, verdiğiniz onay çerçevesinde verileriniz ilgili eğitim kurumuna
-                  aktarılabilir. Hizmet altyapısı (barındırma, e-posta gönderimi, güvenlik)
-                  sağlayan iş ortaklarına, KVKK’ya uygun şekilde ve amaçla sınırlı olarak
-                  aktarım yapılabilir. Yurt dışı aktarım söz konusu olursa KVKK’nın öngördüğü
-                  güvenceler aranır.
+                  aktarılabilir. Hizmet altyapısı (barındırma, e-posta gönderimi, güvenlik) sağlayan
+                  iş ortaklarına, KVKK’ya uygun şekilde ve amaçla sınırlı olarak aktarım
+                  yapılabilir. Yurt dışı aktarım söz konusu olursa KVKK’nın öngördüğü güvenceler
+                  aranır.
                 </p>
               </>
             ),

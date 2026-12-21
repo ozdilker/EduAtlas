@@ -10,7 +10,14 @@ import { renderEmailTemplate } from "./email-templates";
 /** What happened that the platform operator should hear about. */
 export type OperatorAlert =
   | Readonly<{ kind: "claim_request"; claimRequest: ClaimRequest; institution: Institution | null }>
-  | Readonly<{ kind: "institution_account"; accountId: string; name: string; email: string }>;
+  | Readonly<{ kind: "institution_account"; accountId: string; name: string; email: string }>
+  | Readonly<{
+      kind: "parent_review";
+      target: "review" | "reply";
+      reviewId: string;
+      institution: Institution;
+      text: string;
+    }>;
 
 const ROLE_LABELS: Record<ClaimApplicantRole, string> = {
   [ClaimApplicantRole.Owner]: "Kurum sahibi",
@@ -77,6 +84,18 @@ function describeAlert(alert: OperatorAlert, siteBaseUrl: string) {
         `E-posta: ${alert.email}`,
         "Hesap henüz bir kuruma bağlı değil. Sahiplenme talebi gelirse ayrıca mail alırsınız.",
       ],
+    };
+  }
+
+  if (alert.kind === "parent_review") {
+    const what = alert.target === "reply" ? "kurum yanıtı" : "veli yorumu";
+    return {
+      messageId: `parent_review_${alert.target}_${alert.reviewId}`,
+      title: `Onay bekleyen ${what}: ${alert.institution.name}`,
+      preview: `Yeni bir ${what} onayınızı bekliyor.`,
+      bodyLines: [`Kurum: ${alert.institution.name}`, `Metin: ${alert.text}`],
+      ctaLabel: "Yorumu incele",
+      ctaHref: `${origin}/admin/parent-reviews`,
     };
   }
 
