@@ -13,6 +13,10 @@ import {
   getAdminFirestore,
   getAdminStorage,
 } from "@eduatlas/firebase/server";
+import {
+  createVercelBlobObjectStorage,
+  isVercelBlobConfigured,
+} from "./vercel-blob-object-storage";
 
 let mediaRepositoryPromise: Promise<MediaRepository> | undefined;
 let objectStoragePromise: Promise<ObjectStorage> | undefined;
@@ -42,6 +46,10 @@ function preferLocalObjectStorage(): boolean {
 async function resolveObjectStorage(): Promise<ObjectStorage> {
   if (preferLocalObjectStorage()) {
     return createLocalObjectStorage();
+  }
+
+  if (isVercelBlobConfigured()) {
+    return createVercelBlobObjectStorage();
   }
 
   if (!canUseFirebaseBackend()) {

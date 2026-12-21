@@ -1,11 +1,6 @@
 import { getObjectStorage } from "../media/repository";
 
-export type OwnerInstitutionObjectFolder =
-  | "logo"
-  | "cover"
-  | "gallery"
-  | "documents"
-  | "videos";
+export type OwnerInstitutionObjectFolder = "logo" | "cover" | "gallery" | "documents" | "videos";
 
 export type OwnerInstitutionObjectPutResult = {
   path: string;
@@ -46,6 +41,10 @@ export function storagePathFromDownloadUrl(downloadUrl: string): string | undefi
     const firebaseMatch = url.pathname.match(/\/v0\/b\/[^/]+\/o\/(.+)$/);
     if (firebaseMatch?.[1]) {
       return decodeURIComponent(firebaseMatch[1]);
+    }
+
+    if (url.hostname.endsWith(".public.blob.vercel-storage.com")) {
+      return decodeURIComponent(url.pathname.replace(/^\/+/, "")) || undefined;
     }
 
     if (url.hostname === "storage.googleapis.com") {
