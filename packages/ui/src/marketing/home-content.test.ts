@@ -37,7 +37,8 @@ describe("homepage marketing content", () => {
   });
 
   it("exposes trust bar and trust indicators", () => {
-    expect(getHomeTrustBar().length).toBeGreaterThanOrEqual(4);
+    // Only figures that can be backed up: no student count and no average score.
+    expect(getHomeTrustBar().map((item) => item.id)).toEqual(["institutions", "cities", "rating"]);
     const trust = getHomeTrustIndicators();
     expect(trust).toHaveLength(4);
     expect(trust.every((item) => item.description.length > 0)).toBe(true);
