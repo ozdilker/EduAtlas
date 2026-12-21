@@ -273,6 +273,22 @@ export class FirestoreInstitutionDocumentStore implements InstitutionDocumentSto
     return { records, nextCursorId };
   }
 
+  async listUpdatedSince(input: {
+    since: string;
+    limit: number;
+  }): Promise<InstitutionDocumentRecord[]> {
+    countFirestoreRead();
+    const snapshot = await this.collection()
+      .where("updatedAt", ">=", input.since)
+      .orderBy("updatedAt", "asc")
+      .limit(Math.max(1, Math.floor(input.limit)))
+      .get();
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      data: FirestoreInstitutionMapper.parseDocument(doc.data()),
+    }));
+  }
+
   async countPublished(filters?: PublishedBrowseFilters): Promise<number> {
     countFirestoreRead();
     const snapshot = await this.buildPublishedStructuredQuery(filters).count().get();

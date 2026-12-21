@@ -165,6 +165,18 @@ export class FirestoreInstitutionRepository
   /**
    * Sitemap snapshot pages — published + documentId cursor (never listAll).
    */
+  /** Institutions changed since the last sitemap refresh, whatever their status. */
+  async listUpdatedSince(input: {
+    since: string;
+    limit: number;
+  }): Promise<readonly Institution[]> {
+    if (!this.store.listUpdatedSince) {
+      throw new Error("InstitutionDocumentStore.listUpdatedSince required for sitemap refresh.");
+    }
+    const records = await this.store.listUpdatedSince(input);
+    return records.map((record) => FirestoreInstitutionMapper.toDomain(record.id, record.data));
+  }
+
   async listPublishedSitemapPage(input: {
     pageSize: number;
     cursorId?: string | null;

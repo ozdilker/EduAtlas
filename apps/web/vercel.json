@@ -14,6 +14,11 @@
     }
   ],
   "schedules": {
+    "refresh-sitemap": {
+      "schedule": "0 9 * * *",
+      "path": "/api/seo/refresh-sitemap",
+      "requestMethod": "GET"
+    },
     "expire-premiums": {
       "schedule": "0 3 * * *",
       "path": "/api/billing/expire-premiums",

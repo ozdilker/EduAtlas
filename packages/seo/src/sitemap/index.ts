@@ -1,9 +1,9 @@
 export { SITEMAP_CHANGEFREQ, SITEMAP_PRIORITY } from "./defaults";
 export { createSitemapSnapshot, deriveSitemapHubIndexes } from "./derive";
 export {
+  type BuildSitemapOptions,
   buildSitemapDocuments,
   getDefaultSitemapProviders,
-  type BuildSitemapOptions,
 } from "./generator";
 export {
   categoriesSitemapProvider,
@@ -13,6 +13,15 @@ export {
   institutionsSitemapProvider,
   pagesSitemapProvider,
 } from "./providers";
+export {
+  type RefreshSitemapRefFileResult,
+  refreshSitemapRefFile,
+  SITEMAP_CHANGES_PER_RUN,
+  SITEMAP_FULL_SCAN_INTERVAL_MS,
+  type SitemapChange,
+  type SitemapRefFile,
+  type SitemapRefSource,
+} from "./ref-file";
 export type {
   SitemapBuildResult,
   SitemapChangeFreq,

@@ -92,6 +92,8 @@ export interface InstitutionDocumentStore {
    * Sitemap snapshot paging — published docs ordered by documentId (no listAll).
    * Callers should use limit ≤ 1000 and iterate until nextCursorId is null.
    */
+  /** Documents of any status changed at or after `since`, oldest first. */
+  listUpdatedSince?(input: { since: string; limit: number }): Promise<InstitutionDocumentRecord[]>;
   listPublishedByDocumentIdPage?(input: {
     limit: number;
     startAfterId?: string | null;

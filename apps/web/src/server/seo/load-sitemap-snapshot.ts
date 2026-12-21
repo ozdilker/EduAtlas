@@ -12,6 +12,7 @@ import { unstable_cache } from "next/cache";
 import { getSeoSiteConfig } from "@/lib/seo-site";
 import { getBillingProtectionDeps } from "@/server/billing-protection/repository";
 import { getInstitutionRepository } from "@/server/institutions/repository";
+import { readSitemapRefFileCached } from "./sitemap-ref-store";
 
 /**
  * Page size for sitemap Firestore iteration (documentId cursor).
@@ -42,7 +43,7 @@ type SitemapRefPage = Readonly<{
 /** Thrown inside the cached loader so that an empty read is never stored. */
 class EmptySitemapPageError extends Error {}
 
-function toSitemapRef(institution: Institution): SitemapInstitutionRef {
+export function toSitemapRef(institution: Institution): SitemapInstitutionRef {
   const geo = resolveGeoLabels(institution.location.cityId, institution.location.districtId);
   return Object.freeze({
     slug: institution.slug,
@@ -118,10 +119,20 @@ async function collectPublishedSitemapRefs(): Promise<SitemapInstitutionRef[]> {
 
 /**
  * Sitemap snapshot shared by the index and all child sitemap routes.
- * The billing guard is checked on every call, so a state change applies at once.
+ * Reads the stored ref file; the Firestore scan below only runs while no file exists.
  */
 export async function loadSitemapSnapshot(): Promise<SitemapSnapshot> {
   const site = getSeoSiteConfig();
+
+  // The stored file costs no Firestore reads, so it is served whatever the billing state.
+  const stored = await readSitemapRefFileCached();
+  if (stored) {
+    return createSitemapSnapshot({
+      siteUrl: site.siteUrl,
+      generatedAt: new Date().toISOString(),
+      institutions: Object.values(stored.refs),
+    });
+  }
 
   try {
     await assertOperationAllowed("SITEMAP_SCAN", await getBillingProtectionDeps());
