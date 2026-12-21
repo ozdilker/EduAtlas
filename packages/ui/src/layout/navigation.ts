@@ -105,6 +105,7 @@ export function getFooterSections(): FooterSection[] {
         { id: "contact", label: "İletişim", href: "/contact" },
         { id: "claim", label: "Kurumunu Sahiplen", href: "/register" },
         { id: "login", label: "Kurum Girişi", href: "/login" },
+        { id: "advertise", label: "Reklam Verin", href: "/reklam" },
       ],
     },
     {
