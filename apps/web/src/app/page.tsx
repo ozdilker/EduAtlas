@@ -22,10 +22,13 @@ export const metadata = fallbackHomeSeo.metadata;
 
 export default async function HomePage() {
   return runWithFirestoreCounters(async () => {
-    const [visuals, featured, contact, ad] = await Promise.all([
+    const [visuals, featured, contact, ad, leftAd, rightAd] = await Promise.all([
       getHomepageVisualsView(),
       getHomeFeaturedInstitutionsView({ cityId: null }),
       getPublicOrganizationContact().catch(() => null),
+      getSlotAd("home"),
+      // Separate draws so the two columns can show different advertisers.
+      getSlotAd("home"),
       getSlotAd("home"),
     ]);
 
@@ -43,8 +46,8 @@ export default async function HomePage() {
           cityImageUrls={visuals.cityImageUrls}
           cities={visuals.cities}
           featuredInstitutions={featured.institutions}
-          heroLeftAd={<HomeSideAd />}
-          heroRightAd={<HomeSideAd />}
+          heroLeftAd={<HomeSideAd ad={leftAd} />}
+          heroRightAd={<HomeSideAd ad={rightAd} />}
           ad={
             <>
               <AdSlot slot="home" ad={ad} />

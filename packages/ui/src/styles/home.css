@@ -86,7 +86,7 @@
 
 @media (min-width: 1280px) {
   .ea-home-hero__layout:has(.ea-home-hero__side) {
-    grid-template-columns: 10rem minmax(0, 75rem) 10rem;
+    grid-template-columns: 15rem minmax(0, 75rem) 15rem;
   }
 
   .ea-home-hero__side {
@@ -94,14 +94,10 @@
   }
 }
 
-@media (min-width: 1850px) {
+@media (min-width: 1600px) {
   .ea-home-hero__layout:has(.ea-home-hero__side) {
     grid-template-columns: 18.75rem minmax(0, 75rem) 18.75rem;
   }
-}
-
-.ea-home-side-ad {
-  display: block;
 }
 
 .ea-home-side-ad img {
@@ -109,6 +105,53 @@
   width: 100%;
   height: auto;
   border-radius: var(--ea-radius-md);
+}
+
+/* Empty column: a half-page sized box (1:2) so advertisers see what they would get. */
+.ea-home-side-ad__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ea-space-4);
+  aspect-ratio: 1 / 2;
+  padding: var(--ea-space-5);
+  border: 2px dashed var(--ea-color-brand-600);
+  border-radius: var(--ea-radius-xl);
+  background: var(--ea-color-surface);
+  text-align: center;
+  text-decoration: none;
+}
+
+.ea-home-side-ad__kicker {
+  color: var(--ea-color-brand-700);
+  font-size: var(--ea-font-size-small);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ea-home-side-ad__title {
+  color: var(--ea-color-text-ink);
+  font-family: var(--ea-font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.ea-home-side-ad__text {
+  color: var(--ea-color-text);
+  font-size: var(--ea-font-size-body);
+  line-height: var(--ea-line-height-body);
+}
+
+.ea-home-side-ad__button {
+  padding: var(--ea-space-3) var(--ea-space-5);
+  border-radius: var(--ea-radius-md);
+  background: var(--ea-color-brand-600);
+  color: #fff;
+  font-weight: 700;
 }
 
 .ea-home-hero__content {
