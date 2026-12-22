@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 const CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim();
 const CONSENT_KEY = "ea_ad_consent";
@@ -15,16 +15,33 @@ declare global {
  * Google AdSense unit. Renders nothing until the account is configured, and loads
  * Google's script only after the visitor accepts advertising cookies.
  */
-export function GoogleAd({ slot }: { slot: string | undefined }) {
+export function GoogleAd({
+  slot,
+  fallback = null,
+  prompt = true,
+  unit = true,
+}: {
+  slot: string | undefined;
+  /** Shown instead of the unit until Google ads can be served. */
+  fallback?: ReactNode;
+  /** Only one unit on a page should ask for consent. */
+  prompt?: boolean;
+  /** False renders the consent question only, without an ad unit. */
+  unit?: boolean;
+}) {
   const [consent, setConsent] = useState<string | null>();
   const configured = Boolean(CLIENT && slot);
 
   useEffect(() => {
-    if (configured) setConsent(localStorage.getItem(CONSENT_KEY));
+    if (!configured) return;
+    const read = () => setConsent(localStorage.getItem(CONSENT_KEY));
+    read();
+    window.addEventListener(CONSENT_KEY, read);
+    return () => window.removeEventListener(CONSENT_KEY, read);
   }, [configured]);
 
   useEffect(() => {
-    if (!configured || consent !== "yes") return;
+    if (!unit || !configured || consent !== "yes") return;
     const src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENT}`;
     if (!document.querySelector(`script[src="${src}"]`)) {
       const script = document.createElement("script");
@@ -35,14 +52,16 @@ export function GoogleAd({ slot }: { slot: string | undefined }) {
     }
     window.adsbygoogle ??= [];
     window.adsbygoogle.push({});
-  }, [configured, consent]);
+  }, [unit, configured, consent]);
 
-  if (!configured || consent === undefined) return null;
+  if (!configured || consent === undefined) return fallback;
 
   const choose = (value: "yes" | "no") => {
     localStorage.setItem(CONSENT_KEY, value);
-    setConsent(value);
+    window.dispatchEvent(new Event(CONSENT_KEY));
   };
+
+  if (consent === null && !prompt) return fallback;
 
   if (consent === null) {
     return (
@@ -65,7 +84,7 @@ export function GoogleAd({ slot }: { slot: string | undefined }) {
     );
   }
 
-  if (consent !== "yes") return null;
+  if (consent !== "yes" || !unit) return fallback;
 
   return (
     <ins

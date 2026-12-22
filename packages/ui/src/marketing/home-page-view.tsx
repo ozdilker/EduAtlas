@@ -19,6 +19,8 @@ export type HomePageViewProps = {
   className?: string;
   /** Advertising slot shown under the featured institutions. */
   ad?: ReactNode;
+  heroLeftAd?: ReactNode;
+  heroRightAd?: ReactNode;
 };
 
 /**
@@ -32,6 +34,8 @@ export function HomePageView({
   featuredInstitutions = [],
   className,
   ad,
+  heroLeftAd,
+  heroRightAd,
 }: HomePageViewProps) {
   return (
     <div className={cn("ea-home-page", className)}>
@@ -40,6 +44,8 @@ export function HomePageView({
         heroImageUrl={heroImageUrl}
         cityImageUrls={cityImageUrls}
         cities={cities}
+        leftAd={heroLeftAd}
+        rightAd={heroRightAd}
       />
       <HomeFeatured institutions={featuredInstitutions} />
       {ad}

@@ -13,7 +13,7 @@ export const HOMEPAGE_POPULAR_CITY_IDS = Object.freeze([
 
 export type HomepagePopularCityId = (typeof HOMEPAGE_POPULAR_CITY_IDS)[number];
 
-export const DEFAULT_HOME_HERO_IMAGE_URL = "/images/home-hero.png";
+export const DEFAULT_HOME_HERO_IMAGE_URL = "/images/home/hero.webp";
 
 /** URL-safe city slug used as visual slot key (e.g. istanbul, gaziantep). */
 const CITY_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

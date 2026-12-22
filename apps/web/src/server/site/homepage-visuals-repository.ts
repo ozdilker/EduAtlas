@@ -61,15 +61,18 @@ function preferLocalVisuals(): boolean {
  * Firestore primary + local JSON fallback (and dual-write) so uploads still work
  * when Storage is local or Firestore quota is exhausted.
  */
-function createFallbackHomepageVisualsRepository(
+const RETRY_PRIMARY_AFTER_MS = 45_000;
+
+export function createFallbackHomepageVisualsRepository(
   primary: HomepageVisualsRepository,
   fallback: HomepageVisualsRepository,
 ): HomepageVisualsRepository {
-  let usingFallback = false;
+  let retryPrimaryAt = 0;
+  const usingFallback = () => Date.now() < retryPrimaryAt;
 
   return {
     async get() {
-      if (usingFallback) {
+      if (usingFallback()) {
         return fallback.get();
       }
       try {
@@ -80,7 +83,7 @@ function createFallbackHomepageVisualsRepository(
         if (!isQuotaOrUnavailableError(error)) {
           throw error;
         }
-        usingFallback = true;
+        retryPrimaryAt = Date.now() + RETRY_PRIMARY_AFTER_MS;
         console.warn(
           "[eduatlas] Homepage visuals get() fell back to local JSON:",
           error instanceof Error ? error.message : error,
@@ -97,7 +100,7 @@ function createFallbackHomepageVisualsRepository(
         );
       });
 
-      if (usingFallback) {
+      if (usingFallback()) {
         return fallback.save(visuals);
       }
       try {
@@ -106,7 +109,7 @@ function createFallbackHomepageVisualsRepository(
         if (!isQuotaOrUnavailableError(error)) {
           throw error;
         }
-        usingFallback = true;
+        retryPrimaryAt = Date.now() + RETRY_PRIMARY_AFTER_MS;
         console.warn(
           "[eduatlas] Homepage visuals save() fell back to local JSON:",
           error instanceof Error ? error.message : error,

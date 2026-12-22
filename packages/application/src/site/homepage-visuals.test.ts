@@ -37,7 +37,7 @@ class MemoryStorage implements ObjectStorage {
 
 describe("homepage visuals", () => {
   it("resolves default hero and empty city images", () => {
-    expect(resolveHomepageHeroImageUrl(undefined)).toBe("/images/home-hero.png");
+    expect(resolveHomepageHeroImageUrl(undefined)).toBe("/images/home/hero.webp");
     expect(resolveHomepageCityImageUrl(undefined, "istanbul")).toBeUndefined();
   });
 

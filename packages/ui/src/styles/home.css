@@ -33,43 +33,82 @@
 
 /* ——— Hero (Master Visual Reference) ——— */
 .ea-home-hero {
+  padding-block: var(--ea-space-4) 0;
+  background: var(--ea-color-background);
+}
+
+.ea-home-hero__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 75rem);
+  justify-content: center;
+  align-items: start;
+  gap: var(--ea-space-4);
+  padding-inline: var(--ea-space-4);
+}
+
+.ea-home-hero__side {
+  display: none;
+  min-width: 0;
+}
+
+/* The frame keeps the photo's own proportions (1600×854); it only grows taller when
+   the search content cannot fit, as on phones. Its width never exceeds the source. */
+.ea-home-hero__frame {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  min-height: clamp(32rem, 78vh, 44rem);
-  padding-block: clamp(3.5rem, 8vw, 5.5rem) clamp(5.5rem, 10vw, 7.5rem);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1600 / 854;
+  padding: var(--ea-space-6) var(--ea-space-4);
+  border-radius: var(--ea-radius-xl);
   color: var(--ea-color-text-inverse);
-  background: #0b1a2a;
 }
 
 .ea-home-hero__skyline {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background-color: #0b1a2a;
+  border-radius: inherit;
   background-image:
     linear-gradient(
       180deg,
-      color-mix(in srgb, #061018 28%, transparent) 0%,
-      color-mix(in srgb, #061018 8%, transparent) 42%,
-      color-mix(in srgb, #061018 42%, transparent) 100%
+      color-mix(in srgb, #061018 34%, transparent) 0%,
+      color-mix(in srgb, #061018 14%, transparent) 46%,
+      color-mix(in srgb, #061018 40%, transparent) 100%
     ),
-    var(--ea-home-hero-image, url("/images/home-hero.png"));
+    var(--ea-home-hero-image, url("/images/home/hero.webp"));
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
   transition: background-image 280ms ease;
 }
 
-.ea-home-hero__skyline::after {
-  content: none;
+@media (min-width: 1280px) {
+  .ea-home-hero__layout:has(.ea-home-hero__side) {
+    grid-template-columns: 10rem minmax(0, 75rem) 10rem;
+  }
+
+  .ea-home-hero__side {
+    display: block;
+  }
 }
 
-.ea-home-hero__container {
-  display: grid;
-  gap: var(--ea-space-10);
-  place-items: center;
-  position: relative;
+@media (min-width: 1850px) {
+  .ea-home-hero__layout:has(.ea-home-hero__side) {
+    grid-template-columns: 18.75rem minmax(0, 75rem) 18.75rem;
+  }
+}
+
+.ea-home-side-ad {
+  display: block;
+}
+
+.ea-home-side-ad img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--ea-radius-md);
 }
 
 .ea-home-hero__content {
@@ -218,16 +257,14 @@
   background: color-mix(in srgb, #fff 22%, transparent);
 }
 
-/* Dark navy stats strip — Master Visual Reference */
+/* Stats strip under the hero image */
 .ea-home-hero__stats {
-  width: min(100%, 56rem);
-  margin-top: var(--ea-space-2);
+  width: min(100% - 2 * var(--ea-space-4), 56rem);
+  margin: var(--ea-space-4) auto;
   padding: var(--ea-space-4) var(--ea-space-5);
-  border: 1px solid color-mix(in srgb, #fff 12%, transparent);
+  border: 1px solid var(--ea-color-border);
   border-radius: var(--ea-radius-xl);
-  background: color-mix(in srgb, var(--ea-color-navy) 10%, transparent);
-  box-shadow: var(--ea-shadow-lg);
-  backdrop-filter: blur(10px);
+  background: var(--ea-color-surface);
 }
 
 .ea-home-hero__stats-list {
@@ -264,7 +301,7 @@
 
 .ea-home-hero__stats-value {
   margin: 0;
-  color: #fff;
+  color: var(--ea-color-text-ink);
   font-family: var(--ea-font-display);
   font-size: clamp(1.05rem, 2vw, 1.35rem);
   font-weight: 700;
@@ -273,7 +310,7 @@
 
 .ea-home-hero__stats-label {
   margin: 0.15rem 0 0;
-  color: color-mix(in srgb, #fff 72%, transparent);
+  color: var(--ea-color-text-muted);
   font-size: var(--ea-font-size-caption);
   line-height: 1.35;
 }

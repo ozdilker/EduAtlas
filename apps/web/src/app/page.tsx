@@ -5,6 +5,7 @@ import {
 import { MetadataEngine } from "@eduatlas/seo";
 import { AdSlot, HomePageView } from "@eduatlas/ui";
 import { GoogleAd } from "@/components/google-ad";
+import { HomeSideAd } from "@/components/home-side-ad";
 import { JsonLd } from "@/components/json-ld";
 import { buildSeoSiteConfigFromContact, getSeoSiteConfig } from "@/lib/seo-site";
 import { getSlotAd } from "@/server/advertising/get-slot-ad";
@@ -42,11 +43,13 @@ export default async function HomePage() {
           cityImageUrls={visuals.cityImageUrls}
           cities={visuals.cities}
           featuredInstitutions={featured.institutions}
+          heroLeftAd={<HomeSideAd />}
+          heroRightAd={<HomeSideAd />}
           ad={
             <>
               <AdSlot slot="home" ad={ad} />
               {/* Own campaigns come first; Google only fills an empty slot. */}
-              {ad ? null : <GoogleAd slot={process.env.NEXT_PUBLIC_ADSENSE_HOME_SLOT} />}
+              <GoogleAd slot={process.env.NEXT_PUBLIC_ADSENSE_HOME_SLOT} unit={!ad} />
             </>
           }
         />

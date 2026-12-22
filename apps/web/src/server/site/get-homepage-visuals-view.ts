@@ -26,6 +26,30 @@ export type HomepageVisualsView = Readonly<{
 }>;
 
 /**
+ * City photos shipped with the site. They show even when the stored settings cannot be
+ * read (quota exhaustion); an image saved in the admin panel overrides them.
+ */
+const BUNDLED_CITY_IMAGE_SLUGS = [
+  "adana",
+  "adiyaman",
+  "afyonkarahisar",
+  "agri",
+  "ankara",
+  "antalya",
+  "bursa",
+  "gaziantep",
+  "istanbul",
+  "izmir",
+  "trabzon",
+] as const;
+
+function bundledCityImageUrls(): Partial<Record<string, string>> {
+  return Object.fromEntries(
+    BUNDLED_CITY_IMAGE_SLUGS.map((slug) => [slug, `/images/home/${slug}.webp`]),
+  );
+}
+
+/**
  * Full Türkiye city list from the local geography seed. Reading it from Firestore cost
  * 81 reads on every home page view.
  */
@@ -44,7 +68,7 @@ function citiesFromTurkeyGeography(): HomepageCityOptionView[] {
  */
 export async function getHomepageVisualsView(): Promise<HomepageVisualsView> {
   let heroImageUrl = resolveHomepageHeroImageUrl(undefined);
-  const cityImageUrls: Partial<Record<string, string>> = {};
+  const cityImageUrls = bundledCityImageUrls();
 
   try {
     const homepageVisualsRepository = await getHomepageVisualsRepository();

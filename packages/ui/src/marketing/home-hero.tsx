@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useId, useState, useTransition } from "react";
+import { PRODUCT_ANALYTICS_EVENTS, trackProductEvent } from "../analytics/track-product-event";
 import { getButtonClassName } from "../components/button-classes";
-import { Container } from "../components/container";
 import { Input } from "../components/input";
 import { cn } from "../lib/cn";
-import {
-  PRODUCT_ANALYTICS_EVENTS,
-  trackProductEvent,
-} from "../analytics/track-product-event";
-import { getHomePopularCities, getHomePopularSearches, getHomeTrustBar } from "./home-content";
 import { getLastSearchCityId, setLastSearchCityId } from "../parent/parent-search-location-storage";
+import { getHomePopularCities, getHomePopularSearches, getHomeTrustBar } from "./home-content";
 
-const DEFAULT_HOME_HERO_IMAGE_URL = "/images/home-hero.png";
+const DEFAULT_HOME_HERO_IMAGE_URL = "/images/home/hero.webp";
 
 export type HomeHeroCityOption = {
   /** Search filter city id submitted as `city` (e.g. city_istanbul). */
@@ -39,6 +35,9 @@ export type HomeHeroProps = {
   /** Alphabetical city options for the search location dropdown. */
   cities?: readonly HomeHeroCityOption[];
   className?: string;
+  /** Advertising columns beside the image on wide screens. */
+  leftAd?: ReactNode;
+  rightAd?: ReactNode;
 };
 
 function TrustStatIcon({ id }: { id: string }) {
@@ -136,6 +135,8 @@ export function HomeHero({
   cityImageUrls,
   cities: citiesProp = [],
   className,
+  leftAd,
+  rightAd,
 }: HomeHeroProps) {
   const popular = getHomePopularSearches();
   const stats = getHomeTrustBar();
@@ -186,135 +187,139 @@ export function HomeHero({
 
   return (
     <section className={cn("ea-home-hero", className)} aria-labelledby="home-hero-heading">
-      <div
-        className="ea-home-hero__skyline"
-        aria-hidden="true"
-        style={{ ["--ea-home-hero-image" as string]: `url("${activeHeroUrl}")` }}
-      />
-      <Container size="xl" className="ea-home-hero__container">
-        <div className="ea-home-hero__content">
-          <p className="ea-home-hero__eyebrow">{appName}</p>
-          <h1 id="home-hero-heading" className="ea-home-hero__title">
-            Türkiye’nin en kapsamlı eğitim atlası
-          </h1>
-          <p className="ea-home-hero__subtitle">
-            Aileler güvenle karar verir. Kurumlar doğru öğrencilere ulaşır. Keşfedin, karşılaştırın,
-            iletişime geçin.
-          </p>
+      <div className="ea-home-hero__layout">
+        {leftAd ? <div className="ea-home-hero__side">{leftAd}</div> : null}
+        <div className="ea-home-hero__frame">
+          <div
+            className="ea-home-hero__skyline"
+            aria-hidden="true"
+            style={{ ["--ea-home-hero-image" as string]: `url("${activeHeroUrl}")` }}
+          />
+          <div className="ea-home-hero__content">
+            <p className="ea-home-hero__eyebrow">{appName}</p>
+            <h1 id="home-hero-heading" className="ea-home-hero__title">
+              Türkiye’nin en kapsamlı eğitim atlası
+            </h1>
+            <p className="ea-home-hero__subtitle">
+              Aileler güvenle karar verir. Kurumlar doğru öğrencilere ulaşır. Keşfedin,
+              karşılaştırın, iletişime geçin.
+            </p>
 
-          <search className="ea-home-hero__search" aria-label="Kurum arama">
-            <form
-              className="ea-home-hero__search-form"
-              action="/search"
-              method="get"
-              onSubmit={(event) => {
-                const form = event.currentTarget;
-                const data = new FormData(form);
-                const q = String(data.get("q") ?? "").trim();
-                const cityRaw = data.get("city");
-                const city =
-                  typeof cityRaw === "string" && cityRaw.trim()
-                    ? cityRaw.trim()
-                    : getLastSearchCityId() || "";
+            <search className="ea-home-hero__search" aria-label="Kurum arama">
+              <form
+                className="ea-home-hero__search-form"
+                action="/search"
+                method="get"
+                onSubmit={(event) => {
+                  const form = event.currentTarget;
+                  const data = new FormData(form);
+                  const q = String(data.get("q") ?? "").trim();
+                  const cityRaw = data.get("city");
+                  const city =
+                    typeof cityRaw === "string" && cityRaw.trim()
+                      ? cityRaw.trim()
+                      : getLastSearchCityId() || "";
 
-                trackProductEvent(PRODUCT_ANALYTICS_EVENTS.Search, {
-                  ...(city ? { city_id: city } : {}),
-                  has_query: Boolean(q),
-                  ...(q ? { search_term: q } : {}),
-                });
+                  trackProductEvent(PRODUCT_ANALYTICS_EVENTS.Search, {
+                    ...(city ? { city_id: city } : {}),
+                    has_query: Boolean(q),
+                    ...(q ? { search_term: q } : {}),
+                  });
 
-                if (q && !city) {
-                  // Free-text without city → location gate on /search (no nationwide scan).
-                  event.preventDefault();
-                  window.location.assign(`/search?q=${encodeURIComponent(q)}`);
-                  return;
-                }
+                  if (q && !city) {
+                    // Free-text without city → location gate on /search (no nationwide scan).
+                    event.preventDefault();
+                    window.location.assign(`/search?q=${encodeURIComponent(q)}`);
+                    return;
+                  }
 
-                if (city) {
-                  setLastSearchCityId(city);
-                } else {
-                  setLastSearchCityId("");
-                }
+                  if (city) {
+                    setLastSearchCityId(city);
+                  } else {
+                    setLastSearchCityId("");
+                  }
 
-                if (q && city && !cityRaw) {
-                  // Inject stored city into navigation when select was empty.
-                  event.preventDefault();
-                  const params = new URLSearchParams();
-                  params.set("q", q);
-                  params.set("city", city);
-                  window.location.assign(`/search?${params.toString()}`);
-                }
-              }}
-            >
-              <label className="ea-sr-only" htmlFor="home-search-input">
-                Kurum, şehir veya tür ara
-              </label>
-              <Input
-                id="home-search-input"
-                name="q"
-                type="search"
-                placeholder="Kurum, kurs veya anahtar kelime…"
-                autoComplete="off"
-                spellCheck={false}
-                className="ea-home-hero__search-input"
-              />
-              <label className="ea-sr-only" htmlFor={citySelectId}>
-                Şehir seç
-              </label>
-              <select
-                id={citySelectId}
-                name="city"
-                className="ea-home-hero__city-select"
-                value={selectedCityId}
-                onChange={(event) => onCityChange(event.target.value)}
+                  if (q && city && !cityRaw) {
+                    // Inject stored city into navigation when select was empty.
+                    event.preventDefault();
+                    const params = new URLSearchParams();
+                    params.set("q", q);
+                    params.set("city", city);
+                    window.location.assign(`/search?${params.toString()}`);
+                  }
+                }}
               >
-                <option value="">Tüm şehirler</option>
-                {cities.map((city) => (
-                  <option key={city.id} value={city.id}>
-                    {city.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                className={cn(
-                  getButtonClassName({ variant: "primary", size: "lg" }),
-                  "ea-home-hero__search-button",
-                )}
-              >
-                Ara
-              </button>
-            </form>
-          </search>
+                <label className="ea-sr-only" htmlFor="home-search-input">
+                  Kurum, şehir veya tür ara
+                </label>
+                <Input
+                  id="home-search-input"
+                  name="q"
+                  type="search"
+                  placeholder="Kurum, kurs veya anahtar kelime…"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="ea-home-hero__search-input"
+                />
+                <label className="ea-sr-only" htmlFor={citySelectId}>
+                  Şehir seç
+                </label>
+                <select
+                  id={citySelectId}
+                  name="city"
+                  className="ea-home-hero__city-select"
+                  value={selectedCityId}
+                  onChange={(event) => onCityChange(event.target.value)}
+                >
+                  <option value="">Tüm şehirler</option>
+                  {cities.map((city) => (
+                    <option key={city.id} value={city.id}>
+                      {city.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  className={cn(
+                    getButtonClassName({ variant: "primary", size: "lg" }),
+                    "ea-home-hero__search-button",
+                  )}
+                >
+                  Ara
+                </button>
+              </form>
+            </search>
 
-          <ul className="ea-home-hero__popular" aria-label="Popüler aramalar">
-            {popular.map((item) => (
-              <li key={item.id}>
-                <a href={item.href} className="ea-home-hero__popular-chip">
-                  <span className="ea-home-hero__popular-icon" aria-hidden="true" />
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
+            <ul className="ea-home-hero__popular" aria-label="Popüler aramalar">
+              {popular.map((item) => (
+                <li key={item.id}>
+                  <a href={item.href} className="ea-home-hero__popular-chip">
+                    <span className="ea-home-hero__popular-icon" aria-hidden="true" />
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
+        {rightAd ? <div className="ea-home-hero__side">{rightAd}</div> : null}
+      </div>
 
-        <section className="ea-home-hero__stats" aria-label="EduAtlas göstergeleri">
-          <ul className="ea-home-hero__stats-list">
-            {stats.map((item) => (
-              <li key={item.id} className="ea-home-hero__stats-item">
-                <span className="ea-home-hero__stats-icon" aria-hidden="true">
-                  <TrustStatIcon id={item.id} />
-                </span>
-                <div>
-                  <p className="ea-home-hero__stats-value">{item.value}</p>
-                  <p className="ea-home-hero__stats-label">{item.label}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </Container>
+      <section className="ea-home-hero__stats" aria-label="EduAtlas göstergeleri">
+        <ul className="ea-home-hero__stats-list">
+          {stats.map((item) => (
+            <li key={item.id} className="ea-home-hero__stats-item">
+              <span className="ea-home-hero__stats-icon" aria-hidden="true">
+                <TrustStatIcon id={item.id} />
+              </span>
+              <div>
+                <p className="ea-home-hero__stats-value">{item.value}</p>
+                <p className="ea-home-hero__stats-label">{item.label}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </section>
   );
 }
