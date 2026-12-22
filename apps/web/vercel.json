@@ -15,12 +15,12 @@
   ],
   "schedules": {
     "refresh-sitemap": {
-      "schedule": "0 9 * * *",
+      "schedule": "2 8 * * *",
       "path": "/api/seo/refresh-sitemap",
       "requestMethod": "GET"
     },
     "refresh-seo-snapshot": {
-      "schedule": "20 9 * * *",
+      "schedule": "20 8 * * *",
       "path": "/api/seo/refresh-snapshot",
       "requestMethod": "GET"
     },
