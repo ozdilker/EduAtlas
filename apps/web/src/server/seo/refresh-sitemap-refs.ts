@@ -1,18 +1,11 @@
 import { assertOperationAllowed, isBillingProtectionError } from "@eduatlas/application";
-import { type Institution, InstitutionStatus } from "@eduatlas/domain";
+import type { Institution } from "@eduatlas/domain";
 import { createFirestoreInstitutionRepository, getAdminFirestore } from "@eduatlas/firebase/server";
 import { refreshSitemapRefFile, type SitemapChange, type SitemapRefSource } from "@eduatlas/seo";
 import { getBillingProtectionDeps } from "@/server/billing-protection/repository";
 import { toSitemapRef } from "./load-sitemap-snapshot";
+import { toSitemapChange, usableRefFile } from "./sitemap-change";
 import { readSitemapRefFile, writeSitemapRefFile } from "./sitemap-ref-store";
-
-function toChange(institution: Institution): SitemapChange {
-  return {
-    id: String(institution.id),
-    updatedAt: institution.updatedAt,
-    ref: institution.status === InstitutionStatus.Published ? toSitemapRef(institution) : null,
-  };
-}
 
 /**
  * Reads Firestore directly, without the quota fallback the pages use: a failed read must
@@ -20,6 +13,7 @@ function toChange(institution: Institution): SitemapChange {
  */
 function createSource(): SitemapRefSource {
   const repository = createFirestoreInstitutionRepository(getAdminFirestore());
+  const toChange = (institution: Institution) => toSitemapChange(institution, toSitemapRef);
   return {
     async readAll() {
       const changes: SitemapChange[] = [];
@@ -51,7 +45,7 @@ async function isFullScanAllowed(): Promise<boolean> {
 export async function refreshSitemapRefs(input: { forceFull?: boolean } = {}) {
   const result = await refreshSitemapRefFile(
     {
-      previous: await readSitemapRefFile(),
+      previous: usableRefFile(await readSitemapRefFile()),
       now: new Date().toISOString(),
       fullScanAllowed: await isFullScanAllowed(),
       forceFull: input.forceFull,
