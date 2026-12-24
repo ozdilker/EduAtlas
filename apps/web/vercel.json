@@ -7,7 +7,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*(GPTBot|meta-webindexer|meta-externalagent|SERankingBacklinksBot).*"
+          "value": ".*(GPTBot|meta-webindexer|meta-externalagent|SERankingBacklinksBot|AhrefsBot|SemrushBot|ShapBot).*"
         }
       ],
       "mitigate": { "action": "deny" }
