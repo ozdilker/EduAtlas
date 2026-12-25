@@ -365,7 +365,7 @@ describe("getInstitutionAcquisitionDashboard", () => {
     await seedRepo(repo);
 
     const duplicates = await getInstitutionAcquisitionDashboard(
-      { queue: "duplicates" },
+      { queue: "duplicates", cityId: "city_ist" },
       { institutionRepository: repo },
     );
 
@@ -431,10 +431,32 @@ describe("getInstitutionAcquisitionDashboard", () => {
     await seedRepo(repo);
 
     await getInstitutionAcquisitionDashboard(
-      { queue: "all", sort: "missing_fields" },
+      { queue: "all", sort: "missing_fields", cityId: "city_ist" },
       { institutionRepository: repo },
     );
     expect(repo.listCalls.length).toBeGreaterThan(0);
+  });
+
+  it("cost regression: scan views without a city, district or type never call list()", async () => {
+    const repo = new InMemoryInstitutionRepository();
+    await seedRepo(repo);
+    const listSpy = vi.spyOn(repo, "list");
+
+    const inputs = [
+      { queue: "pending" },
+      { queue: "duplicates" },
+      { queue: "all", sort: "missing_fields" },
+      { queue: "pending", verification: InstitutionVerification.Pending },
+    ] as const;
+    for (const input of inputs) {
+      const dashboard = await getInstitutionAcquisitionDashboard(input, {
+        institutionRepository: repo,
+      });
+      expect(dashboard.locationRequired).toBe(true);
+      expect(dashboard.searchNotice).toContain("tüm kataloğu");
+      expect(dashboard.rows).toHaveLength(0);
+    }
+    expect(listSpy).not.toHaveBeenCalled();
   });
 
   it("paginates matched rows with bounded listAdminPage", async () => {

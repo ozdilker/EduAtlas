@@ -305,6 +305,9 @@ function requiresCatalogScan(input: GetInstitutionAcquisitionDashboardInput): bo
   return false;
 }
 
+const CATALOG_SCAN_SCOPE_REQUIRED_MESSAGE =
+  "Bu görünüm tüm kataloğu okuduğu için il, ilçe veya kurum türü seçilmeden açılmaz. Lütfen filtrelerden birini seçin.";
+
 function locationRequiredAcquisitionDashboard(
   input: GetInstitutionAcquisitionDashboardInput,
 ): InstitutionAcquisitionDashboard {
@@ -632,6 +635,14 @@ async function legacyCatalogDashboard(
     verification: input.verification,
     query: input.query,
   });
+
+  // An unscoped scan reads the whole catalog, most of the daily Firestore quota.
+  if (!input.cityId?.trim() && !input.districtId?.trim() && !input.primaryType) {
+    return Object.freeze({
+      ...locationRequiredAcquisitionDashboard(input),
+      searchNotice: CATALOG_SCAN_SCOPE_REQUIRED_MESSAGE,
+    });
+  }
 
   let ownershipFiltered: Institution[];
   let duplicateCandidates: readonly AcquisitionDuplicateCandidate[];
