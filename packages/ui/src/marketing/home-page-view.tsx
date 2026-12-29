@@ -19,6 +19,8 @@ export type HomePageViewProps = {
   className?: string;
   /** Advertising slot shown under the featured institutions. */
   ad?: ReactNode;
+  /** Advertising space between the hero and the featured institutions. */
+  beforeFeatured?: ReactNode;
   heroLeftAd?: ReactNode;
   heroRightAd?: ReactNode;
 };
@@ -34,6 +36,7 @@ export function HomePageView({
   featuredInstitutions = [],
   className,
   ad,
+  beforeFeatured,
   heroLeftAd,
   heroRightAd,
 }: HomePageViewProps) {
@@ -47,6 +50,7 @@ export function HomePageView({
         leftAd={heroLeftAd}
         rightAd={heroRightAd}
       />
+      {beforeFeatured}
       <HomeFeatured institutions={featuredInstitutions} />
       {ad}
       <HomeCategories />

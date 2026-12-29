@@ -85,45 +85,50 @@
 }
 
 @media (min-width: 1280px) {
-  .ea-home-hero__layout:has(.ea-home-hero__side) {
+  .ea-home-hero__layout:has(.ea-home-hero__side > *) {
     grid-template-columns: 15rem minmax(0, 75rem) 15rem;
   }
 
-  .ea-home-hero__side {
+  .ea-home-hero__side:has(> *) {
     display: block;
   }
 }
 
 @media (min-width: 1600px) {
-  .ea-home-hero__layout:has(.ea-home-hero__side) {
+  .ea-home-hero__layout:has(.ea-home-hero__side > *) {
     grid-template-columns: 18.75rem minmax(0, 75rem) 18.75rem;
   }
 }
 
-.ea-home-side-ad img {
-  display: block;
+.ea-home-hero__side .ea-google-ad {
   width: 100%;
-  height: auto;
-  border-radius: var(--ea-radius-md);
+  margin: 0;
 }
 
-/* Empty column: a half-page sized box (1:2) so advertisers see what they would get. */
-.ea-home-side-ad__empty {
+/* Unsold institution ad space: a wide box, large enough to show what is for sale. */
+.ea-home-promo {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: var(--ea-space-4);
-  aspect-ratio: 1 / 2;
-  padding: var(--ea-space-5);
+  justify-content: space-between;
+  gap: var(--ea-space-5);
+  width: min(100% - 2 * var(--ea-space-4), 75rem);
+  min-height: 12rem;
+  margin: var(--ea-space-6) auto 0;
+  padding: var(--ea-space-6) var(--ea-space-8);
   border: 2px dashed var(--ea-color-brand-600);
   border-radius: var(--ea-radius-xl);
   background: var(--ea-color-surface);
-  text-align: center;
   text-decoration: none;
 }
 
-.ea-home-side-ad__kicker {
+.ea-home-promo__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-2);
+}
+
+.ea-home-promo__kicker {
   color: var(--ea-color-brand-700);
   font-size: var(--ea-font-size-small);
   font-weight: 700;
@@ -131,23 +136,23 @@
   text-transform: uppercase;
 }
 
-.ea-home-side-ad__title {
+.ea-home-promo__title {
   color: var(--ea-color-text-ink);
   font-family: var(--ea-font-display);
-  font-size: 1.75rem;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
   font-weight: 700;
   line-height: 1.2;
   text-wrap: balance;
 }
 
-.ea-home-side-ad__text {
+.ea-home-promo__text {
   color: var(--ea-color-text);
   font-size: var(--ea-font-size-body);
   line-height: var(--ea-line-height-body);
 }
 
-.ea-home-side-ad__button {
-  padding: var(--ea-space-3) var(--ea-space-5);
+.ea-home-promo__button {
+  padding: var(--ea-space-3) var(--ea-space-6);
   border-radius: var(--ea-radius-md);
   background: var(--ea-color-brand-600);
   color: #fff;

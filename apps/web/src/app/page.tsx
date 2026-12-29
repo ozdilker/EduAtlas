@@ -22,13 +22,10 @@ export const metadata = fallbackHomeSeo.metadata;
 
 export default async function HomePage() {
   return runWithFirestoreCounters(async () => {
-    const [visuals, featured, contact, ad, leftAd, rightAd] = await Promise.all([
+    const [visuals, featured, contact, ad] = await Promise.all([
       getHomepageVisualsView(),
       getHomeFeaturedInstitutionsView({ cityId: null }),
       getPublicOrganizationContact().catch(() => null),
-      getSlotAd("home"),
-      // Separate draws so the two columns can show different advertisers.
-      getSlotAd("home"),
       getSlotAd("home"),
     ]);
 
@@ -46,15 +43,27 @@ export default async function HomePage() {
           cityImageUrls={visuals.cityImageUrls}
           cities={visuals.cities}
           featuredInstitutions={featured.institutions}
-          heroLeftAd={<HomeSideAd ad={leftAd} />}
-          heroRightAd={<HomeSideAd ad={rightAd} />}
-          ad={
+          heroLeftAd={<HomeSideAd />}
+          heroRightAd={<HomeSideAd />}
+          beforeFeatured={
             <>
+              {/* Institution ad space: a sold campaign, else the offer to buy it. */}
               <AdSlot slot="home" ad={ad} />
-              {/* Own campaigns come first; Google only fills an empty slot. */}
-              <GoogleAd slot={process.env.NEXT_PUBLIC_ADSENSE_HOME_SLOT} unit={!ad} />
+              {ad ? null : (
+                <a className="ea-home-promo" href="/reklam">
+                  <span className="ea-home-promo__copy">
+                    <span className="ea-home-promo__kicker">Reklam alanı</span>
+                    <span className="ea-home-promo__title">Kurumunuz burada görünsün</span>
+                    <span className="ea-home-promo__text">
+                      Veliler okul ararken kurumunuzu ana sayfada görsün.
+                    </span>
+                  </span>
+                  <span className="ea-home-promo__button">Reklam verin</span>
+                </a>
+              )}
             </>
           }
+          ad={<GoogleAd slot={process.env.NEXT_PUBLIC_ADSENSE_HOME_SLOT} />}
         />
       </>
     );
