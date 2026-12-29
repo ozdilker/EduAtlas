@@ -248,6 +248,11 @@ export function InstitutionSidebar({
 
       <InstitutionContact items={profile.contact} />
       <InstitutionSocialLinks items={profile.socialLinks} />
+      {/* Officials have mistaken our footer address for the institution's own. */}
+      <p className="ea-profile-sidebar__share-status">
+        Bu sayfa EduAtlas tarafından yayınlanır. info@eduatlas.com.tr kuruma ait değildir; kuruma
+        ulaşmak için “Bilgi Al” butonunu kullanın.
+      </p>
     </aside>
   );
 }
