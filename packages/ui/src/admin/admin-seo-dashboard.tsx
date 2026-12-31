@@ -729,7 +729,7 @@ export function AdminSeoDashboard({
             </li>
           </ul>
           <p>
-            <a href="/admin/acquisition?queue=claimed">Kurum edinimi / sahiplenme kuyruğu</a>
+            <a href="/admin/acquisition?queue=pending">Kurum edinimi / sahiplenme kuyruğu</a>
           </p>
         </section>
       ),

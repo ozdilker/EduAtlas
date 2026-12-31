@@ -136,15 +136,12 @@ export async function getAdminOverviewView(): Promise<AdminOverviewViewData> {
   const latestClaims = latestPendingClaims.map((claim) => {
     const institution = institutionsById.get(claim.institutionId.value);
     const institutionName = institution?.name ?? claim.institutionId.value;
-    // Include city scope when available so overview clicks never trigger unscoped q → listAll().
-    const href = institution
-      ? `/admin/acquisition?queue=claimed&cityId=${encodeURIComponent(institution.location.cityId)}&q=${encodeURIComponent(institution.name)}`
-      : `/admin/acquisition?queue=claimed`;
     return Object.freeze({
       id: claim.id.value,
       title: institutionName,
       meta: `${claim.applicantName} · ${claim.email} · ${dateTimeFormat.format(new Date(claim.createdAt))}`,
-      href,
+      // The unscoped pending tab lists open claims without scanning the catalog.
+      href: "/admin/acquisition?queue=pending",
     });
   });
 
@@ -187,7 +184,7 @@ export async function getAdminOverviewView(): Promise<AdminOverviewViewData> {
       label: "Sahiplenme bekleyen",
       value: claimsAwaitingReview,
       hint: "Bekleyen sahiplenme talepleri",
-      href: "/admin/acquisition?queue=claimed",
+      href: "/admin/acquisition?queue=pending",
     }),
     Object.freeze({
       id: "quality",
@@ -299,7 +296,7 @@ function buildAiRecommendations(input: {
         message: `${input.claimsAwaitingReview} sahiplenme doğrulama bekliyor.`,
         priorityLabel: priorityLabel(RecommendationPriority.High),
         agentLabel: "Validation Agent",
-        href: "/admin/acquisition?queue=claimed",
+        href: "/admin/acquisition?queue=pending",
         ruleId: "claim_backlog",
       }),
     );

@@ -77,7 +77,7 @@ export function AdminOverviewPage({ data }: AdminOverviewPageProps) {
             title="Son sahiplenme talepleri"
             empty="Bekleyen sahiplenme sinyali yok."
             items={data.latestClaims}
-            footerHref="/admin/acquisition?queue=claimed"
+            footerHref="/admin/acquisition?queue=pending"
             footerLabel="Sahiplenme kuyruğuna git"
           />
           <ActivityCard

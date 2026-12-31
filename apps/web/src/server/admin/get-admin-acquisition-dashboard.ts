@@ -2,14 +2,18 @@ import {
   type AcquisitionOwnershipFilter,
   type AcquisitionQualitySort,
   type AcquisitionQueueId,
+  buildInstitutionQualityIndicators,
+  calculateInstitutionQuality,
   getInstitutionAcquisitionDashboard,
   type InstitutionAcquisitionDashboard,
+  type InstitutionRepository,
 } from "@eduatlas/application";
 import {
   type ClaimRequest,
   ClaimRequestStatus,
   cityIdAsString,
   claimRequestIdAsString,
+  createInstitutionId,
   districtIdAsString,
   type InstitutionStatus,
   type InstitutionType,
@@ -151,11 +155,23 @@ export async function getAdminAcquisitionDashboardView(
     getClaimRequestRepository(),
     getBillingProtectionDeps(),
   ]);
+  const queue = parseQueue(firstParam(searchParams.queue)?.trim());
+  // Without a location or type, the pending tab lists the open claim requests: a few
+  // document reads instead of the catalog scan that needs a city.
+  const claimsOnly =
+    queue === "pending" &&
+    !cityId &&
+    !primaryType &&
+    !verification &&
+    !status &&
+    !ownership &&
+    !query;
+
   const [dashboard, pendingClaims] = await Promise.all([
     getInstitutionAcquisitionDashboard(
       {
-        queue: parseQueue(firstParam(searchParams.queue)?.trim()),
-        sort,
+        queue: claimsOnly ? "all" : queue,
+        sort: claimsOnly ? "highest" : sort,
         page,
         pageSize: ADMIN_ACQUISITION_PAGE_SIZE,
         cityIdsForCounts: cityIdsWithSelection,
@@ -183,7 +199,10 @@ export async function getAdminAcquisitionDashboardView(
   ]);
 
   const selectedCityId = cityId ?? "";
-  return toAdminAcquisitionDashboardViewData(dashboard, pendingClaims, {
+  const shown = claimsOnly
+    ? await withPendingClaimRows(dashboard, pendingClaims, institutionRepository)
+    : dashboard;
+  return toAdminAcquisitionDashboardViewData(shown, pendingClaims, {
     geographyCities: catalog.cities.map((city) => ({
       id: cityIdAsString(city.id),
       label: city.nameTr,
@@ -211,6 +230,53 @@ function buildPendingClaimByInstitutionId(
     }
   }
   return map;
+}
+
+/** Replaces the table with the institutions that have an open claim request. */
+async function withPendingClaimRows(
+  dashboard: InstitutionAcquisitionDashboard,
+  pendingClaims: readonly ClaimRequest[],
+  institutionRepository: InstitutionRepository,
+): Promise<InstitutionAcquisitionDashboard> {
+  const institutionIds = [...buildPendingClaimByInstitutionId(pendingClaims).keys()];
+  const institutions = await Promise.all(
+    institutionIds.map((id) => institutionRepository.getById(createInstitutionId(id))),
+  );
+  const rows = institutions.flatMap((institution) => {
+    if (!institution) {
+      return [];
+    }
+    const { quality, recommendations } = calculateInstitutionQuality({
+      institution,
+      now: dashboard.generatedAt,
+    });
+    return [
+      Object.freeze({
+        institution,
+        qualityIndicators: buildInstitutionQualityIndicators(institution),
+        quality,
+        recommendations,
+      }),
+    ];
+  });
+
+  return Object.freeze({
+    ...dashboard,
+    queue: "pending",
+    rows: Object.freeze(rows),
+    matchedCount: rows.length,
+    pagination: Object.freeze({
+      page: 1,
+      pageSize: Math.max(rows.length, ADMIN_ACQUISITION_PAGE_SIZE),
+      totalPages: 1,
+      totalItems: rows.length,
+      from: rows.length > 0 ? 1 : 0,
+      to: rows.length,
+    }),
+    nextCursor: null,
+    searchNotice:
+      "Onay bekleyen sahiplenme talebi olan kurumlar listeleniyor. İncelemedeki diğer kayıtlar için şehir veya tür seçin.",
+  });
 }
 
 function toAdminAcquisitionDashboardViewData(
