@@ -41,6 +41,7 @@ const ROLE_LABELS: Record<LeadRole, string> = {
   parent: "Ebeveyn",
   student: "Öğrenci",
   other: "Diğer",
+  job_applicant: "İş başvurusu",
 };
 
 export type OwnerPortalSnapshot = {

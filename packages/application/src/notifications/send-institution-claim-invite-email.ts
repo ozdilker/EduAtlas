@@ -6,6 +6,7 @@ import {
   institutionIdAsString,
   type Lead,
   leadIdAsString,
+  LeadRole,
   MAIL_NOTIFICATION_KIND_CLAIM_INVITE,
 } from "@eduatlas/domain";
 import type { ClaimInviteTokenRepository } from "../claims/claim-invite-token-repository";
@@ -122,12 +123,17 @@ export async function sendInstitutionClaimInviteEmail(
     await deps.claimInviteTokenRepository.save(token);
 
     const claimHref = `${origin}/claim?token=${encodeURIComponent(rawToken)}`;
+    const isJobApplication = input.lead.role === LeadRole.JobApplicant;
     const rendered = renderEmailTemplate({
-      title: "EduAtlas — Kurumunuz için yeni bilgi talebi",
+      title: isJobApplication
+        ? "EduAtlas — Kurumunuza yeni iş başvurusu"
+        : "EduAtlas — Kurumunuz için yeni bilgi talebi",
       preview: "Veliler kurumunuzu EduAtlas üzerinden arıyor. Profilinizi ücretsiz sahiplenin.",
       bodyLines: [
         "Merhaba,",
-        `Bugün EduAtlas üzerinden ${input.institution.name} hakkında bilgi almak isteyen bir veli yeni bir talep oluşturdu.`,
+        isJobApplication
+          ? `Bugün EduAtlas üzerinden ${input.institution.name} için bir iş başvurusu yapıldı.`
+          : `Bugün EduAtlas üzerinden ${input.institution.name} hakkında bilgi almak isteyen bir veli yeni bir talep oluşturdu.`,
         "Talebi görüntülemek ve profilinizi yönetmek için kurumunuzu ücretsiz sahiplenebilirsiniz.",
         "EduAtlas nedir? Türkiye genelinde eğitim kurumlarını keşfetmek ve iletişime geçmek için kullanılan bir platformdur.",
         "Kurum profilinizi neden sahiplenmelisiniz?",

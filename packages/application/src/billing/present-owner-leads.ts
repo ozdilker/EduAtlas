@@ -3,6 +3,7 @@ import {
   maskMessage,
   maskPersonName,
   maskPhone,
+  LeadRole,
   resolveLeadVisibility,
   type Lead,
 } from "@eduatlas/domain";
@@ -15,7 +16,7 @@ export type PresentedOwnerLead = Readonly<{
   readonly phone: string;
   readonly email?: string;
   readonly message: string;
-  /** 1-based lifetime ordinal (oldest = 1). */
+  /** 1-based lifetime ordinal (oldest = 1); 0 for job applications, which use no quota. */
   readonly lifetimeOrdinal: number;
 }>;
 
@@ -29,23 +30,31 @@ export function ownerLeadUpgradeMessage(): string {
 /**
  * Present leads for owner UI. Ordinal is lifetime by createdAt ascending.
  * Storage is never mutated — masking is presentation-only.
+ * Job applications are always shown in full and take no place in the quota.
  */
 export function presentOwnerLeads(
   leads: readonly Lead[],
   access: InstitutionBillingAccess,
 ): readonly PresentedOwnerLead[] {
-  const chronological = [...leads].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const chronological = leads
+    .filter((lead) => lead.role !== LeadRole.JobApplicant)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const ordinalById = new Map<string, number>();
   chronological.forEach((lead, index) => {
     ordinalById.set(lead.id.value, index + 1);
   });
 
   return leads.map((lead) => {
-    const lifetimeOrdinal = ordinalById.get(lead.id.value) ?? chronological.length;
-    const visibility = resolveLeadVisibility({
-      ordinal: lifetimeOrdinal,
-      entitlements: access.entitlements,
-    });
+    const isJobApplication = lead.role === LeadRole.JobApplicant;
+    const lifetimeOrdinal = isJobApplication
+      ? 0
+      : (ordinalById.get(lead.id.value) ?? chronological.length);
+    const visibility = isJobApplication
+      ? "full"
+      : resolveLeadVisibility({
+          ordinal: lifetimeOrdinal,
+          entitlements: access.entitlements,
+        });
     if (visibility === "full") {
       return {
         lead,

@@ -163,6 +163,17 @@ export function InstitutionLeadCTA({
             />
           </div>
 
+          <fieldset className="ea-profile-lead__field ea-profile-lead__choice">
+            <legend className="ea-profile-lead__label">Talep türü</legend>
+            <label className="ea-profile-lead__consent">
+              <input type="radio" name="requestType" value="parent" defaultChecked />
+              <span>Bilgi talebi (kayıt, ücret, program)</span>
+            </label>
+            <label className="ea-profile-lead__consent">
+              <input type="radio" name="requestType" value="job_applicant" />
+              <span>İş başvurusu</span>
+            </label>
+          </fieldset>
           <div className="ea-profile-lead__field">
             <label className="ea-profile-lead__label" htmlFor="profile-lead-name">
               Adınız

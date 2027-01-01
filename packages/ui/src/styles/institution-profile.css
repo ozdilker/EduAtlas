@@ -797,6 +797,16 @@ a.ea-profile-social__value:hover {
   font-weight: 600;
 }
 
+.ea-profile-lead__choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ea-profile-lead__choice legend {
+  margin-bottom: var(--ea-space-2);
+}
+
 .ea-profile-lead__textarea {
   width: 100%;
   padding: var(--ea-space-3);

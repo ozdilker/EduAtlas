@@ -5,6 +5,7 @@ import {
   institutionIdAsString,
   type Lead,
   leadIdAsString,
+  LeadRole,
 } from "@eduatlas/domain";
 import type { EmailService } from "./email-service";
 import { renderEmailTemplate } from "./email-templates";
@@ -42,8 +43,10 @@ export async function sendAdminLeadAlertEmail(
   let errorMessage: string | undefined;
 
   try {
+    const isJobApplication = lead.role === LeadRole.JobApplicant;
+    const sender = isJobApplication ? "Başvuran" : "Veli";
     const rendered = renderEmailTemplate({
-      title: `Bilgi talebi iletilemedi: ${institution.name}`,
+      title: `${isJobApplication ? "İş başvurusu" : "Bilgi talebi"} iletilemedi: ${institution.name}`,
       preview: "Bu talebi kuruma sizin iletmeniz gerekiyor.",
       bodyLines: [
         input.reason === "missing_institution_email"
@@ -52,8 +55,8 @@ export async function sendAdminLeadAlertEmail(
         `Kurum: ${institution.name}`,
         `Kurum telefonu: ${institution.contact.phone?.trim() || "kayıtlı değil"}`,
         `Kurum sayfası: ${origin}/institutions/${encodeURIComponent(institution.slug)}`,
-        `Veli: ${lead.parentName}`,
-        `Veli telefonu: ${lead.phone}`,
+        `${sender}: ${lead.parentName}`,
+        `${sender} telefonu: ${lead.phone}`,
         `Mesaj: ${lead.message.trim() || "(mesaj yok)"}`,
       ],
     });

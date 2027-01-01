@@ -5,6 +5,8 @@ export enum LeadRole {
   Parent = "parent",
   Student = "student",
   Other = "other",
+  /** A job application: never counts against an institution's free lead quota. */
+  JobApplicant = "job_applicant",
 }
 
 const LEAD_ROLE_VALUES: ReadonlySet<string> = new Set(Object.values(LeadRole));
