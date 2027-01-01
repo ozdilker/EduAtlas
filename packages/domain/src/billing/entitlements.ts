@@ -17,6 +17,7 @@ export const BillingEntitlement = {
   ClickReports: "clickReports",
   SearchReports: "searchReports",
   LeadConversionRates: "leadConversionRates",
+  JobPostings: "jobPostings",
 } as const;
 
 export type BillingEntitlementKey = (typeof BillingEntitlement)[keyof typeof BillingEntitlement];

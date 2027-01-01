@@ -29,7 +29,7 @@ export function buildDefaultBillingPlans(now = new Date().toISOString()): readon
       id: "plan_pro",
       code: DefaultBillingPlanCode.Pro,
       name: "Pro",
-      description: "Tüm veli taleplerine sınırsız erişim.",
+      description: "Tüm veli taleplerine sınırsız erişim ve iş ilanı yayınlama.",
       monthlyPriceTry: 499,
       yearlyPriceTry: 4990,
       discountPercent: 17,
@@ -38,6 +38,7 @@ export function buildDefaultBillingPlans(now = new Date().toISOString()): readon
       updatedAt: now,
       entitlements: {
         [BillingEntitlement.UnlimitedLeads]: true,
+        [BillingEntitlement.JobPostings]: true,
         [BillingEntitlement.ProfileCompletenessAnalysis]: true,
       },
     }),
@@ -45,7 +46,7 @@ export function buildDefaultBillingPlans(now = new Date().toISOString()): readon
       id: "plan_premium",
       code: DefaultBillingPlanCode.Premium,
       name: "Premium",
-      description: "Sınırsız veli talebi ve aramalarda öne çıkma (Premium rozeti ve “Öne çıkan” alanı).",
+      description: "Sınırsız veli talebi, iş ilanı yayınlama ve aramalarda öne çıkma (Premium rozeti ve “Öne çıkan” alanı).",
       monthlyPriceTry: 999,
       yearlyPriceTry: 9990,
       discountPercent: 17,
@@ -54,6 +55,7 @@ export function buildDefaultBillingPlans(now = new Date().toISOString()): readon
       updatedAt: now,
       entitlements: {
         [BillingEntitlement.UnlimitedLeads]: true,
+        [BillingEntitlement.JobPostings]: true,
         [BillingEntitlement.ProfileCompletenessAnalysis]: true,
         [BillingEntitlement.SponsoredListing]: true,
         [BillingEntitlement.FeaturedBadge]: true,

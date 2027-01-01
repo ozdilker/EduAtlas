@@ -24,6 +24,7 @@ import {
   InstitutionGallery,
   InstitutionHero,
   InstitutionHighlights,
+  InstitutionJobPostings,
   InstitutionLocation,
   InstitutionParentReviews,
   InstitutionPrograms,
@@ -42,6 +43,8 @@ import { getSlotAd } from "@/server/advertising/get-slot-ad";
 import { getCurrentSession } from "@/server/auth/current-session";
 import { submitInstitutionClaimAction } from "@/server/claims/submit-institution-claim-action";
 import { getPublicInstitutionProfileAboveFoldBySlug } from "@/server/institutions/get-public-institution-profile";
+import { listPublicJobPostings } from "@/server/jobs/access";
+import { submitJobApplicationAction } from "@/server/jobs/apply-action";
 import { loadCachedRelatedInstitutions } from "@/server/institutions/load-cached-related-institutions";
 import { getInstitutionRepository } from "@/server/institutions/repository";
 import { getInstitutionTypeLabel } from "@/server/institutions/to-profile-view";
@@ -186,6 +189,15 @@ export default async function InstitutionProfileRoute({ params }: InstitutionPro
               <InstitutionWorkingHours days={profile.workingHours} />
               <InstitutionFaqs faqs={profile.faqs} />
 
+              {/* Only claimed institutions can post, so other pages cost no extra read. */}
+              {institution.verification === InstitutionVerification.Verified ? (
+                <Suspense fallback={null}>
+                  <InstitutionJobPostingsBlock
+                    institutionId={institutionIdAsString(institution.id)}
+                  />
+                </Suspense>
+              ) : null}
+
               <Suspense fallback={null}>
                 <InstitutionParentReviewsBlock
                   institutionId={institutionIdAsString(institution.id)}
@@ -202,6 +214,18 @@ export default async function InstitutionProfileRoute({ params }: InstitutionPro
       </>
     );
   });
+}
+
+async function InstitutionJobPostingsBlock({ institutionId }: { institutionId: string }) {
+  // Fail-open: a quota error must not take the profile page down.
+  const postings = await listPublicJobPostings(institutionId).catch(() => []);
+  return (
+    <InstitutionJobPostings
+      institutionId={institutionId}
+      postings={postings.map(({ id, title, description }) => ({ id, title, description }))}
+      action={submitJobApplicationAction}
+    />
+  );
 }
 
 async function InstitutionParentReviewsBlock({

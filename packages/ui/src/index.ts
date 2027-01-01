@@ -335,6 +335,17 @@ export type {
   LeadFormActionState,
 } from "./institution-profile/institution-lead-cta";
 export { InstitutionLeadCTA } from "./institution-profile/institution-lead-cta";
+export {
+  InstitutionJobPostings,
+  type InstitutionJobPostingView,
+  type InstitutionJobPostingsProps,
+} from "./institution-profile/institution-job-postings";
+export {
+  OwnerJobsPage,
+  type OwnerJobApplicationView,
+  type OwnerJobPostingView,
+  type OwnerJobsPageProps,
+} from "./owner/owner-jobs-page";
 export type { InstitutionLocationProps } from "./institution-profile/institution-location";
 export {
   InstitutionLocation,

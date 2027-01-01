@@ -20,8 +20,6 @@ export type LeadFormActionState = {
 export type InstitutionLeadCTAProps = {
   institutionName: string;
   institutionId: string;
-  /** Only an institution with an open job posting takes job applications. */
-  acceptsJobApplications?: boolean;
   action: (prevState: LeadFormActionState, formData: FormData) => Promise<LeadFormActionState>;
   initialState?: LeadFormActionState;
   /** Called after a successful lead when the server granted contact unlock. */
@@ -34,7 +32,6 @@ export type InstitutionLeadCTAProps = {
 const REQUIRED_FIELD_LABELS = {
   parentName: "Adınız",
   phone: "Telefon",
-  email: "E-posta",
   message: "Mesajınız",
   consentAccepted: "KVKK onayı",
 } as const;
@@ -48,9 +45,6 @@ function getMissingRequiredFields(form: HTMLFormElement): string[] {
   }
   if (!String(data.get("phone") ?? "").trim()) {
     missing.push(REQUIRED_FIELD_LABELS.phone);
-  }
-  if (data.get("requestType") === "job_applicant" && !String(data.get("email") ?? "").trim()) {
-    missing.push(REQUIRED_FIELD_LABELS.email);
   }
   if (!String(data.get("message") ?? "").trim()) {
     missing.push(REQUIRED_FIELD_LABELS.message);
@@ -84,7 +78,6 @@ function SubmitButton({ disabled }: { disabled?: boolean }) {
 export function InstitutionLeadCTA({
   institutionName,
   institutionId,
-  acceptsJobApplications = false,
   action,
   initialState = { ok: false, message: "" },
   onContactUnlocked,
@@ -93,7 +86,6 @@ export function InstitutionLeadCTA({
 }: InstitutionLeadCTAProps) {
   const [state, formAction] = useActionState(action, initialState);
   const [clientMessage, setClientMessage] = useState("");
-  const [isJobApplication, setIsJobApplication] = useState(false);
   const submittedTracked = useRef(false);
   const unlockNotified = useRef(false);
 
@@ -171,31 +163,6 @@ export function InstitutionLeadCTA({
             />
           </div>
 
-          {acceptsJobApplications ? (
-            <fieldset className="ea-profile-lead__field ea-profile-lead__choice">
-              <legend className="ea-profile-lead__label">Talep türü</legend>
-              <label className="ea-profile-lead__consent">
-                <input
-                  type="radio"
-                  name="requestType"
-                  value="parent"
-                  defaultChecked={!isJobApplication}
-                  onChange={() => setIsJobApplication(false)}
-                />
-                <span>Bilgi talebi (kayıt, ücret, program)</span>
-              </label>
-              <label className="ea-profile-lead__consent">
-                <input
-                  type="radio"
-                  name="requestType"
-                  value="job_applicant"
-                  defaultChecked={isJobApplication}
-                  onChange={() => setIsJobApplication(true)}
-                />
-                <span>İş başvurusu</span>
-              </label>
-            </fieldset>
-          ) : null}
           <div className="ea-profile-lead__field">
             <label className="ea-profile-lead__label" htmlFor="profile-lead-name">
               Adınız
@@ -221,21 +188,6 @@ export function InstitutionLeadCTA({
               required
             />
           </div>
-          {isJobApplication ? (
-            <div className="ea-profile-lead__field">
-              <label className="ea-profile-lead__label" htmlFor="profile-lead-email">
-                E-posta
-              </label>
-              <Input
-                id="profile-lead-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="ornek@eposta.com"
-                required
-              />
-            </div>
-          ) : null}
           <div className="ea-profile-lead__field">
             <label className="ea-profile-lead__label" htmlFor="profile-lead-message">
               Mesajınız

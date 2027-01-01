@@ -7,7 +7,6 @@ import {
   LeadInstitutionNotFoundError,
   submitLead,
 } from "@eduatlas/application";
-import { LeadRole } from "@eduatlas/domain";
 import type { LeadFormActionState } from "@eduatlas/ui";
 import { getInstitutionRepository } from "@/server/institutions/repository";
 import { getNotificationService } from "@/server/notifications/repository";
@@ -32,13 +31,6 @@ export async function submitInstitutionLeadAction(
   const message = String(formData.get("message") ?? "");
   const honeypot = String(formData.get("website") ?? "");
   const consentAccepted = formData.get("consentAccepted") === "true";
-  const role =
-    formData.get("requestType") === LeadRole.JobApplicant ? LeadRole.JobApplicant : LeadRole.Parent;
-  const email =
-    role === LeadRole.JobApplicant ? String(formData.get("email") ?? "").trim() : undefined;
-  if (email === "") {
-    return leadSubmitFailureState("İş başvurusu için e-posta adresi gerekli.");
-  }
 
   try {
     const [institutionRepository, leadRepository, notificationService] = await Promise.all([
@@ -53,8 +45,6 @@ export async function submitInstitutionLeadAction(
         parentName,
         phone,
         message,
-        role,
-        email,
         consentAccepted,
         honeypot,
         clientKey: await readLeadClientKey(),
