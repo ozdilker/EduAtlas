@@ -303,7 +303,7 @@ function toDetail(
           locked: true,
           upgradeMessage: ownerLeadUpgradeMessage(),
           upgradeHref: "/owner/billing",
-          upgradeCtaLabel: "Ödeme yakında",
+          upgradeCtaLabel: "Paketleri gör",
         }
       : {}),
   };

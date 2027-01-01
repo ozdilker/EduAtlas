@@ -94,7 +94,7 @@ export function OwnerInstitutionProfileForm({
             </h2>
             {logoField ?? (
               <p className="ea-owner-profile-form__placeholder" role="note">
-                Logo yükleme yakında eklenecek. Bu sprintte medya yükleme ve AI düzenleme yoktur.
+                Logo yükleme yakında eklenecek.
               </p>
             )}
           </section>
@@ -124,8 +124,7 @@ export function OwnerInstitutionProfileForm({
             </h2>
             {galleryField ?? (
               <p className="ea-owner-profile-form__placeholder" role="note">
-                Galeri yükleme yakında eklenecek. Bu sprintte medya yükleme, AI düzenleme ve
-                moderasyon yoktur.
+                Galeri yükleme yakında eklenecek.
               </p>
             )}
           </section>
@@ -153,7 +152,7 @@ export function OwnerInstitutionProfileForm({
               Temel bilgiler
             </h2>
             <p className="ea-owner-profile-form__section-text">
-              Kurum adı ve adres bu sprintte değiştirilemez. Yayınlanan alanlar doğrudan
+              Kurum adı panelden değiştirilemez. Yayınlanan alanlar doğrudan
               güncellenir; onay akışı yoktur.
             </p>
             <div className="ea-owner-profile-form__field">

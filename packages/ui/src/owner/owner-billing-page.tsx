@@ -134,7 +134,7 @@ export function OwnerBillingPage({ data, onStartCheckout, className }: OwnerBill
               </p>
             ) : data.lapsedPlanCode && data.currentPeriodEnd ? (
               <p className="ea-owner-billing__error" role="status">
-                Üyeliğiniz {formatDate(data.currentPeriodEnd)} tarihinde sona erdi. Premium
+                Üyeliğiniz {formatDate(data.currentPeriodEnd)} tarihinde sona erdi. Paket
                 avantajlarınız kapandı; paketi yeniden satın alarak devam edebilirsiniz.
               </p>
             ) : null}

@@ -57,7 +57,7 @@ const ACTIONABLE_SECTION_MAP: readonly {
     id: "gallery",
     sectionId: "gallery",
     title: "İlk galeri görseli",
-    description: "Kapak veya kampüs görseli ekleyin. Yükleme yüzeyi şimdilik yer tutucudur.",
+    description: "Kapak veya kampüs görseli ekleyin.",
     href: "/owner/profile#owner-profile-gallery",
     placeholder: true,
     ctaLabel: "Galeriye git",

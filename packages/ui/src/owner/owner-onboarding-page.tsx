@@ -54,11 +54,6 @@ function OnboardingStepRow({ step }: { step: OwnerOnboardingStepView }) {
         <div className="ea-owner-onboarding__step-copy">
           <h3 className="ea-owner-onboarding__step-title">{step.title}</h3>
           <p className="ea-owner-onboarding__step-text">{step.description}</p>
-          {step.placeholder ? (
-            <p className="ea-owner-onboarding__step-note" role="note">
-              Yer tutucu adım — medya yükleme bu sprintte yoktur.
-            </p>
-          ) : null}
         </div>
       </div>
       <a

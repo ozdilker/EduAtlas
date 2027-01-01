@@ -125,9 +125,11 @@ export function OwnerInsightsWidget({ data, className }: OwnerInsightsWidgetProp
           </div>
           <p className="ea-owner-widget__description">{data.profileCompleteness.nextActionHint}</p>
         </section>
-        <MetricCard metric={data.averageResponseTime} />
-        <MetricCard metric={data.topLeadSource} />
-        <MetricCard metric={data.growthTrend} />
+        {[data.averageResponseTime, data.topLeadSource, data.growthTrend]
+          .filter((metric) => metric.kind !== "placeholder")
+          .map((metric) => (
+            <MetricCard key={metric.id} metric={metric} />
+          ))}
       </div>
 
       <div className="ea-owner-insights__charts">

@@ -24,8 +24,7 @@ export function OwnerInsightsPage({ data, className }: OwnerInsightsPageProps) {
           <p className="ea-owner-portal__eyebrow">Kurum paneli</p>
           <h1 className="ea-owner-portal__title">İçgörüler</h1>
           <p className="ea-owner-portal__description">
-            EduAtlas’ın öğrenci kazanımına katkısını gösteren temel metrikler. CRM, bildirim ve AI
-            API’leri bu sprintte yoktur.
+            EduAtlas’ın öğrenci kazanımına katkısını gösteren temel metrikler.
           </p>
         </header>
         <OwnerInsightsWidget data={data} />

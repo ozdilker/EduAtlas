@@ -20,7 +20,7 @@ export type PresentedOwnerLead = Readonly<{
 }>;
 
 const UPGRADE_MESSAGE =
-  "Yeni veli taleplerini görüntülemek için Premium'a geçin. Premium ile sınırsız lead, detaylı analiz, öne çıkma ve daha fazlasına erişebilirsiniz.";
+  "Bu talebin iletişim bilgilerini görmek için Pro veya Premium pakete geçin. İki pakette de veli taleplerine erişim sınırsızdır.";
 
 export function ownerLeadUpgradeMessage(): string {
   return UPGRADE_MESSAGE;

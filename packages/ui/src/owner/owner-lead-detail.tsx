@@ -81,17 +81,13 @@ export function OwnerLeadDetail({ lead, className }: OwnerLeadDetailProps) {
       </section>
 
       {lead.locked ? (
-        <aside className="ea-owner-lead-detail__upgrade" aria-label="Premium yükseltme">
+        <aside className="ea-owner-lead-detail__upgrade" aria-label="Paket yükseltme">
           <p>{lead.upgradeMessage}</p>
           <a className="ea-button ea-button--primary" href={lead.upgradeHref ?? "/owner/billing"}>
-            {lead.upgradeCtaLabel ?? "Ödeme yakında"}
+            {lead.upgradeCtaLabel ?? "Paketleri gör"}
           </a>
         </aside>
-      ) : (
-        <p className="ea-owner-lead-detail__note">
-          Bu ekran yalnızca okuma amaçlıdır. Durum güncelleme, bildirim ve CRM bu sprintte yoktur.
-        </p>
-      )}
+      ) : null}
     </article>
   );
 }

@@ -1,7 +1,6 @@
 import { Container } from "../components/container";
 import { OwnerInstitutionSummaryWidget } from "./owner-institution-summary-widget";
 import { OwnerLeadSummaryWidget } from "./owner-lead-summary-widget";
-import { OwnerLeadTrendPlaceholder } from "./owner-lead-trend-placeholder";
 import type { OwnerPortalViewData } from "./owner-portal-content";
 import { OwnerPortalShell } from "./owner-portal-shell";
 import type { OwnerPortalTabId } from "./owner-portal-tabs";
@@ -84,7 +83,6 @@ export function OwnerPortalPage({ data, activeTab = "overview", className }: Own
           </div>
           <div className="ea-owner-dashboard__column">
             <OwnerLeadSummaryWidget summary={data.leadSummary} />
-            <OwnerLeadTrendPlaceholder trend={data.leadTrend} />
           </div>
           <div className="ea-owner-dashboard__column ea-owner-dashboard__column--recommendations">
             <OwnerRecommendationsWidget recommendations={data.recommendations} />

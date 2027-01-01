@@ -167,8 +167,7 @@ export function OwnerMediaPage({
           <p className="ea-owner-portal__eyebrow">Kurum paneli</p>
           <h1 className="ea-owner-portal__title">Medya</h1>
           <p className="ea-owner-portal__description">
-            Logo, kapak ve galeri görsellerini yönetin. AI düzenleme ve moderasyon bu sprintte
-            yoktur; yüklemeler sunucu tarafında doğrulanır.
+            Logo, kapak ve galeri görsellerini yönetin.
           </p>
         </header>
 
