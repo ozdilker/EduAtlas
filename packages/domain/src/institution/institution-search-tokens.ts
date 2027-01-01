@@ -72,16 +72,33 @@ export function institutionNameWords(nameFolded: string): readonly string[] {
   return nameFolded.split(" ").filter(Boolean);
 }
 
+/**
+ * Word forms that parents type interchangeably. Names carry the suffixed form
+ * ("Sürücüleri Kursu", "Öğrenci Yurdu") while queries use the bare one.
+ */
+const SEARCH_TOKEN_VARIANTS: readonly (readonly string[])[] = [
+  ["surucu", "suruculeri"],
+  ["yurt", "yurdu"],
+];
+
+/** The token itself first, then its known word forms. */
+export function searchTokenVariants(token: string): readonly string[] {
+  const group = SEARCH_TOKEN_VARIANTS.find((forms) => forms.includes(token));
+  return group ? [token, ...group.filter((form) => form !== token)] : [token];
+}
+
 export function hasExactInstitutionSearchToken(
   nameFolded: string,
   searchKeywords: readonly string[],
   token: string,
 ): boolean {
-  if (institutionNameWords(nameFolded).includes(token)) {
+  const forms = searchTokenVariants(token);
+  const words = institutionNameWords(nameFolded);
+  if (forms.some((form) => words.includes(form))) {
     return true;
   }
 
-  return searchKeywords.some((keyword) => foldTurkishText(keyword) === token);
+  return searchKeywords.some((keyword) => forms.includes(foldTurkishText(keyword)));
 }
 
 export function hasWordBoundedPhrase(nameFolded: string, phrase: string): boolean {

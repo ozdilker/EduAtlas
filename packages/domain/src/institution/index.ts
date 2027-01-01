@@ -73,6 +73,7 @@ export {
   isIndexableSearchToken,
   isInstitutionSearchStopword,
   pickInstitutionSearchProbeToken,
+  searchTokenVariants,
   tokenizeInstitutionSearchKeywords,
 } from "./institution-search-tokens";
 export {

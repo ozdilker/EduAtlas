@@ -71,6 +71,8 @@ export type FirestoreInstitutionDocument = {
   nameFolded: string;
   /** Search tokens (FIREBASE-ARCHITECTURE / SEARCH-ARCHITECTURE). */
   searchKeywords: string[];
+  /** Other names parents use (e.g. a trade name); indexed into searchKeywords. */
+  searchAliases?: string[];
   /** Denormalized geo labels for search projections (until cities collection). */
   cityName?: string;
   districtName?: string;

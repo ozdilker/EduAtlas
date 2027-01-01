@@ -23,6 +23,7 @@ import { resolveGeoLabels } from "../seeds/geo-catalog";
 
 export type FirestoreInstitutionMapperOptions = {
   readonly searchKeywords?: readonly string[];
+  readonly searchAliases?: readonly string[];
   readonly cityName?: string;
   readonly districtName?: string;
   /**
@@ -113,7 +114,7 @@ export class FirestoreInstitutionMapper {
     const geoNames = new Set(
       [cityName, districtName].map((value) => foldTurkishText(value)).filter(Boolean),
     );
-    const extraKeywords = [...(options.searchKeywords ?? [])]
+    const extraKeywords = [...(options.searchKeywords ?? []), ...(options.searchAliases ?? [])]
       .flatMap((token) => [...tokenizeInstitutionSearchKeywords(token)])
       .filter((token) => !isInstitutionSearchStopword(token))
       .filter((token) => !geoNames.has(token));
@@ -139,6 +140,9 @@ export class FirestoreInstitutionMapper {
       updatedAt: institution.updatedAt,
     };
 
+    if (options.searchAliases?.length) {
+      document.searchAliases = [...options.searchAliases];
+    }
     if (institution.location.locationNotes) {
       document.locationNotes = institution.location.locationNotes;
     }
@@ -310,6 +314,9 @@ export class FirestoreInstitutionMapper {
       nameFolded:
         readOptionalString(data, "nameFolded") ?? foldTurkishText(readRequiredString(data, "name")),
       searchKeywords: readStringArray(data, "searchKeywords"),
+      ...(Array.isArray(data.searchAliases)
+        ? { searchAliases: readStringArray(data, "searchAliases") }
+        : {}),
       cityName: readOptionalString(data, "cityName"),
       districtName: readOptionalString(data, "districtName"),
       publishedAt: normalizeTimestamp(data.publishedAt),

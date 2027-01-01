@@ -41,6 +41,7 @@ import {
   institutionIdAsString,
   pickInstitutionSearchProbeToken,
 } from "@eduatlas/domain";
+import { searchTokenVariants } from "@eduatlas/domain/institution";
 import type { Firestore } from "firebase-admin/firestore";
 import { countFirestoreWrite } from "../monitoring/firestore-counter";
 import {
@@ -701,30 +702,28 @@ export class FirestoreInstitutionRepository
       return [...byId.values()];
     }
 
-    if (districtId) {
-      const districtHits = await this.store.findBySearchKeyword({
-        keyword: probe,
-        districtId,
-        limit: PUBLIC_SEARCH_KEYWORD_CAP,
-      });
-      add(districtHits);
-      if (districtHits.length === 0 && cityId) {
-        add(
-          await this.store.findBySearchKeyword({
-            keyword: probe,
-            cityId,
-            limit: PUBLIC_SEARCH_KEYWORD_CAP,
-          }),
-        );
-      }
-    } else {
-      add(
-        await this.store.findBySearchKeyword({
-          keyword: probe,
-          cityId,
+    const findBySearchKeyword = this.store.findBySearchKeyword.bind(this.store);
+    const probeAll = async (scope: { cityId: string } | { districtId: string }) => {
+      let hits = 0;
+      for (const keyword of searchTokenVariants(probe)) {
+        const rows = await findBySearchKeyword({
+          keyword,
+          ...scope,
           limit: PUBLIC_SEARCH_KEYWORD_CAP,
-        }),
-      );
+        });
+        hits += rows.length;
+        add(rows);
+      }
+      return hits;
+    };
+
+    if (districtId) {
+      const districtHits = await probeAll({ districtId });
+      if (districtHits === 0 && cityId) {
+        await probeAll({ cityId });
+      }
+    } else if (cityId) {
+      await probeAll({ cityId });
     }
 
     return [...byId.values()];
@@ -849,6 +848,7 @@ export class FirestoreInstitutionRepository
     const mapperOptions = {
       leadCounters: institution.leadCounters ?? existing.leadCounters,
       googleBusiness: institution.googleBusiness ?? googleBusinessFromDocument(existing),
+      searchAliases: existing.searchAliases,
     };
     if (this.db) {
       const written = await this.db.runTransaction(async (transaction) => {
@@ -862,6 +862,7 @@ export class FirestoreInstitutionRepository
         const base = FirestoreInstitutionMapper.toFirestore(institution, {
           leadCounters: institution.leadCounters ?? stored.leadCounters,
           googleBusiness: institution.googleBusiness ?? googleBusinessFromDocument(stored),
+          searchAliases: stored.searchAliases,
         });
         const privateSnap = contactWrite ? await transaction.get(privateRef) : null;
         const resolved = contactWrite
