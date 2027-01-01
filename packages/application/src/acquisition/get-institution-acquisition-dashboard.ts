@@ -82,6 +82,8 @@ const DEFAULT_LIST_PAGE_SIZE = 50;
  * Must NOT be used for the normal paginated table path.
  */
 const ACQUISITION_CATALOG_SCAN_PAGE_SIZE = 50_000;
+/** Claimed institutions are few, so their list is loaded whole and sorted in memory. */
+const ACQUISITION_CLAIMED_LIST_MAX = 500;
 
 const ALL_TYPES = Object.freeze(Object.values(InstitutionType));
 
@@ -833,6 +835,8 @@ async function boundedDashboard(
   }
 
   const cityIdsForCounts = input.cityIdsForCounts ?? [];
+  // The stored score the database orders by is not the one the table shows.
+  const claimedList = isClaimedList(input);
   const skipTable = input.lightweight || !hasAcquisitionListFilter(input);
   const [{ statistics, availableCities, availableDistricts }, page] = await Promise.all([
     buildBoundedStatistics(base, deps, cityIdsForCounts),
@@ -852,9 +856,9 @@ async function boundedDashboard(
             );
           }
           return listAdminPageFn.call(repo, {
-            pageSize: listPageSize,
+            pageSize: claimedList ? ACQUISITION_CLAIMED_LIST_MAX : listPageSize,
             sort: acquisitionSortToAdminSort(sort),
-            cursor: input.cursor ?? null,
+            cursor: claimedList ? null : (input.cursor ?? null),
             filters: tableFilters,
           });
         })(),
@@ -865,10 +869,11 @@ async function boundedDashboard(
     : skipTable
       ? 0
       : page.totalItems;
-  const totalPages = Math.max(1, Math.ceil(matchedCount / listPageSize));
+  const totalPages = claimedList ? 1 : Math.max(1, Math.ceil(matchedCount / listPageSize));
   const pageNumber = Math.min(requestedPage, totalPages);
+  const builtRows = buildRowsFromInstitutions(page.items, new Map(), now);
   const rows = Object.freeze(
-    buildRowsFromInstitutions(page.items, new Map(), now),
+    claimedList ? sortAcquisitionRows(builtRows, sort) : builtRows,
   ) as readonly AcquisitionInstitutionRow[];
   const from = matchedCount === 0 || rows.length === 0 ? 0 : (pageNumber - 1) * listPageSize + 1;
   const to =
@@ -907,11 +912,18 @@ async function boundedDashboard(
     availableCities,
     availableDistricts,
     usedCatalogScan: false,
-    nextCursor: page.nextCursor,
+    nextCursor: claimedList ? null : page.nextCursor,
     ...(skipTable && !input.lightweight
       ? { searchNotice: ACQUISITION_LIST_FILTER_REQUIRED_MESSAGE }
       : {}),
   });
+}
+
+/** The "Sahiplenilen" tab or ownership filter, without free-text or heavy queues. */
+function isClaimedList(input: GetInstitutionAcquisitionDashboardInput): boolean {
+  if (input.lightweight || input.query?.trim() || input.ownership === "unclaimed") return false;
+  if (input.queue === "claimed") return true;
+  return input.ownership === "claimed" && (input.queue ?? "all") === "all";
 }
 
 /**
@@ -939,7 +951,7 @@ export async function getInstitutionAcquisitionDashboard(
     Boolean(deps.institutionRepository.listAdminPage) &&
     Boolean(deps.institutionRepository.countAdmin);
 
-  if (!canUseBounded || requiresCatalogScan(input)) {
+  if (!canUseBounded || (requiresCatalogScan(input) && !isClaimedList(input))) {
     return legacyCatalogDashboard(input, deps);
   }
 

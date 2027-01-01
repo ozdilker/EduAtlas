@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { Button } from "../components/button";
 import type { AdminAcquisitionRowView } from "./admin-acquisition-content";
+import { AdminCopyIdButton } from "./admin-copy-id-button";
 
 export type ApproveInstitutionClaimAction = (
   formData: FormData,
@@ -242,9 +243,8 @@ export function AdminAcquisitionBulkToolbar({
                       >
                         Onayla
                       </Button>
-                    ) : (
-                      <span className="ea-admin-muted">—</span>
-                    )}
+                    ) : null}
+                    <AdminCopyIdButton id={row.id} name={row.name} />
                   </td>
                 </tr>
               ))

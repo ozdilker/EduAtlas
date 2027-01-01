@@ -1,5 +1,6 @@
 import { Button } from "../components/button";
 import { Input } from "../components/input";
+import { AdminCopyIdButton } from "./admin-copy-id-button";
 import { buildAdminNavItems } from "./admin-nav";
 import type { AdminReviewQueueViewData } from "./admin-review-content";
 import { AdminShell } from "./admin-shell";
@@ -282,6 +283,7 @@ export function AdminReviewPage({
                         >
                           İncele
                         </a>
+                        <AdminCopyIdButton id={row.id} name={row.name} />
                       </td>
                     </tr>
                   ))
