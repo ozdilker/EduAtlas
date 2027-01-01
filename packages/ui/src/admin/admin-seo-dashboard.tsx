@@ -340,7 +340,7 @@ function InstitutionListSection({ list }: { list: AdminSeoDashboardViewData["ins
               <tbody>
                 {paging.pageRows.map((row) => (
                   <tr key={row.institutionId}>
-                    <td className="ea-admin-table__name"><a href={row.profileHref}>{row.name}</a></td>
+                    <td className="ea-admin-table__name"><a href={row.profileHref} target="_blank" rel="noopener">{row.name}</a></td>
                     <td>{row.email ?? "—"}</td>
                     <td>{row.cityLabel} / {row.districtLabel}</td>
                     <td>{row.ownershipLabel}</td>
@@ -423,7 +423,7 @@ function SearchedInstitutionsSection({ data }: { data: AdminSeoDashboardViewData
                 paging.pageRows.map((row) => (
                   <tr key={row.institutionId}>
                     <td className="ea-admin-table__name">
-                      <a href={row.profileHref}>{row.name}</a>
+                      <a href={row.profileHref} target="_blank" rel="noopener">{row.name}</a>
                     </td>
                     <td>
                       {row.cityLabel} / {row.districtLabel}
@@ -874,7 +874,7 @@ function InstitutionPagesTable({ rows }: { rows: readonly AdminSeoPageRow[] }) {
               <tr key={row.url}>
                 <td className="ea-admin-table__name">
                   {row.institution ? (
-                    <a href={row.institution.profileHref}>{row.institution.name}</a>
+                    <a href={row.institution.profileHref} target="_blank" rel="noopener">{row.institution.name}</a>
                   ) : (
                     row.url
                   )}
@@ -994,7 +994,7 @@ function Ga4ViewsTable({ rows }: { rows: readonly AdminSeoGa4InstitutionViewRow[
               <tr key={row.institutionId}>
                 <td className="ea-admin-table__name">
                   {row.profileHref && row.institutionName ? (
-                    <a href={row.profileHref}>{row.institutionName}</a>
+                    <a href={row.profileHref} target="_blank" rel="noopener">{row.institutionName}</a>
                   ) : (
                     <>
                       Eşleşmeyen ID <code>{row.institutionId}</code>
@@ -1172,7 +1172,7 @@ function ActionTable({
               <td>{row.title}</td>
               <td className="ea-admin-table__name">
                 {row.profileHref ? (
-                  <a href={row.profileHref}>{row.targetLabel}</a>
+                  <a href={row.profileHref} target="_blank" rel="noopener">{row.targetLabel}</a>
                 ) : (
                   row.targetLabel
                 )}

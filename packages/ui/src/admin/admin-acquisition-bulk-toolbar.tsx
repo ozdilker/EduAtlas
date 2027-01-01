@@ -181,7 +181,12 @@ export function AdminAcquisitionBulkToolbar({
                     />
                   </td>
                   <td>
-                    <a href={row.profileHref} className="ea-admin-table__name">
+                    <a
+                      href={row.profileHref}
+                      className="ea-admin-table__name"
+                      target="_blank"
+                      rel="noopener"
+                    >
                       {row.name}
                     </a>
                     {row.isDuplicateCandidate ? (

@@ -328,7 +328,7 @@ export function AdminReviewPage({
               </dl>
               {selected.status === "published" ? (
                 <p>
-                  <a href={selected.profileHref}>Genel profili görüntüle</a>
+                  <a href={selected.profileHref} target="_blank" rel="noopener">Genel profili görüntüle</a>
                 </p>
               ) : null}
             </article>

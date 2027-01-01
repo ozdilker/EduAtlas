@@ -88,3 +88,33 @@ export const ADMIN_OVERVIEW_QUICK_ACTIONS: readonly AdminOverviewQuickActionView
     href: "/admin/outreach",
   },
 ]);
+
+export type AdminOverviewClaimView = Readonly<{
+  claimRequestId: string;
+  institutionId: string;
+  institutionName: string;
+  institutionHref: string | null;
+  applicantName: string;
+  applicantEmail: string;
+  applicantPhone: string;
+  message: string;
+  evidenceHref: string | null;
+  status: string;
+  createdAtLabel: string;
+}>;
+
+export type AdminOverviewLeadSummaryView = Readonly<{
+  total: number;
+  emailed: number;
+  inPanel: number;
+  undelivered: number;
+  rows: readonly Readonly<{
+    id: string;
+    name: string;
+    href: string | null;
+    count: number;
+    delivered: number;
+    statusLabel: string;
+    lastAtLabel: string;
+  }>[];
+}>;

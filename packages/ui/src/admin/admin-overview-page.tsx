@@ -1,15 +1,31 @@
+import type { ApproveInstitutionClaimAction } from "./admin-acquisition-bulk-toolbar";
 import { buildAdminNavItems } from "./admin-nav";
-import type { AdminOverviewViewData } from "./admin-overview-content";
+import { AdminOverviewClaims } from "./admin-overview-claims";
+import type {
+  AdminOverviewClaimView,
+  AdminOverviewLeadSummaryView,
+  AdminOverviewViewData,
+} from "./admin-overview-content";
 import { AdminShell } from "./admin-shell";
 
 export type AdminOverviewPageProps = {
   data: AdminOverviewViewData;
+  claims: readonly AdminOverviewClaimView[];
+  leadSummary: AdminOverviewLeadSummaryView;
+  approveClaimAction?: ApproveInstitutionClaimAction;
 };
 
+const VISIBLE_LEAD_ROWS = 15;
+
 /**
- * Admin Overview — executive landing dashboard. Read-only presentation.
+ * Admin Overview — executive landing dashboard. Claim approval is the one write.
  */
-export function AdminOverviewPage({ data }: AdminOverviewPageProps) {
+export function AdminOverviewPage({
+  data,
+  claims,
+  leadSummary,
+  approveClaimAction,
+}: AdminOverviewPageProps) {
   return (
     <AdminShell activeNavId="overview" navItems={buildAdminNavItems(data.navBadges)}>
       <header className="ea-admin-page-header">
@@ -42,6 +58,10 @@ export function AdminOverviewPage({ data }: AdminOverviewPageProps) {
         </ul>
       </section>
 
+      <AdminOverviewClaims claims={claims} approveClaimAction={approveClaimAction} />
+
+      <LeadSummary summary={leadSummary} />
+
       <section
         className="ea-admin-overview__actions"
         aria-labelledby="admin-overview-actions-heading"
@@ -71,14 +91,6 @@ export function AdminOverviewPage({ data }: AdminOverviewPageProps) {
             items={data.latestInstitutions}
             footerHref="/admin/acquisition"
             footerLabel="Tüm kurumlara git"
-          />
-          <ActivityCard
-            headingId="admin-overview-latest-claims"
-            title="Son sahiplenme talepleri"
-            empty="Bekleyen sahiplenme sinyali yok."
-            items={data.latestClaims}
-            footerHref="/admin/acquisition?queue=pending"
-            footerLabel="Sahiplenme kuyruğuna git"
           />
           <ActivityCard
             headingId="admin-overview-latest-imports"
@@ -164,7 +176,9 @@ function ActivityCard({
           {items.map((item) => (
             <li key={item.id}>
               <span>
-                <a href={item.href}>{item.title}</a>
+                <a href={item.href} target="_blank" rel="noopener">
+                  {item.title}
+                </a>
                 <span className="ea-admin-muted"> · {item.meta}</span>
               </span>
             </li>
@@ -173,5 +187,85 @@ function ActivityCard({
       )}
       <a href={footerHref}>{footerLabel}</a>
     </section>
+  );
+}
+
+function LeadSummary({ summary }: { summary: AdminOverviewLeadSummaryView }) {
+  const stats = [
+    { label: "Toplam talep", value: summary.total },
+    { label: "E-postayla iletilen", value: summary.emailed },
+    { label: "Kurum panelinde görülen", value: summary.inPanel },
+    { label: "İletilmeyen", value: summary.undelivered },
+  ];
+
+  return (
+    <section className="ea-admin-ops__card" aria-labelledby="admin-overview-leads-heading">
+      <h2 id="admin-overview-leads-heading" className="ea-admin-section-title">
+        Bilgi talepleri
+      </h2>
+      <ul className="ea-admin-overview__stat-grid">
+        {stats.map((stat) => (
+          <li key={stat.label}>
+            <article className="ea-admin-stat">
+              <h3>{stat.label}</h3>
+              <p className="ea-admin-stat__value">{stat.value}</p>
+            </article>
+          </li>
+        ))}
+      </ul>
+      <p className="ea-admin-muted">
+        Saatte bir yenilenir. Sizin WhatsApp veya telefonla ilettikleriniz bu sayılarda görünmez.
+      </p>
+      {summary.rows.length === 0 ? (
+        <p className="ea-admin-muted">Henüz bilgi talebi yok.</p>
+      ) : (
+        <>
+          <LeadTable rows={summary.rows.slice(0, VISIBLE_LEAD_ROWS)} />
+          {summary.rows.length > VISIBLE_LEAD_ROWS ? (
+            <details>
+              <summary>Diğer {summary.rows.length - VISIBLE_LEAD_ROWS} kurum</summary>
+              <LeadTable rows={summary.rows.slice(VISIBLE_LEAD_ROWS)} />
+            </details>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
+
+function LeadTable({ rows }: { rows: AdminOverviewLeadSummaryView["rows"] }) {
+  return (
+    <div className="ea-admin-table-wrap">
+      <table className="ea-admin-table">
+        <thead>
+          <tr>
+            <th scope="col">Kurum</th>
+            <th scope="col">Talep</th>
+            <th scope="col">İletilen</th>
+            <th scope="col">Durum</th>
+            <th scope="col">Son talep</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <td>
+                {row.href ? (
+                  <a href={row.href} target="_blank" rel="noopener">
+                    {row.name}
+                  </a>
+                ) : (
+                  row.name
+                )}
+              </td>
+              <td>{row.count}</td>
+              <td>{row.delivered}</td>
+              <td>{row.statusLabel}</td>
+              <td>{row.lastAtLabel}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

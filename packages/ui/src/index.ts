@@ -99,6 +99,10 @@ export type {
   AdminOverviewViewData,
 } from "./admin/admin-overview-content";
 export { ADMIN_OVERVIEW_QUICK_ACTIONS } from "./admin/admin-overview-content";
+export type {
+  AdminOverviewClaimView,
+  AdminOverviewLeadSummaryView,
+} from "./admin/admin-overview-content";
 export type { AdminOverviewPageProps } from "./admin/admin-overview-page";
 export { AdminOverviewPage } from "./admin/admin-overview-page";
 export type {
