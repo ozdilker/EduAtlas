@@ -7,7 +7,7 @@ import {
   type ClaimInviteEmailRateLimitStore,
   type MailDeliveryLogRepository,
 } from "@eduatlas/application";
-import { type Institution, institutionIdAsString, type Lead } from "@eduatlas/domain";
+import { type Institution, institutionIdAsString, type Lead, LeadRole } from "@eduatlas/domain";
 import {
   getFirebaseServerEnv,
   isFirebaseAdminCertConfigured,
@@ -22,6 +22,7 @@ import { getOwnerBindingRepository } from "../auth/owner-binding";
 import { getEmailService } from "@/server/notifications/repository";
 import { getClaimInviteTokenRepository } from "@/server/claims/claim-invite-token-repository";
 import { getSeoSiteConfig } from "@/lib/seo-site";
+import { sendJobApplicantNotice } from "./send-job-applicant-notice";
 
 let mailDeliveryLogRepositoryPromise: Promise<MailDeliveryLogRepository> | undefined;
 let rateLimitStorePromise: Promise<ClaimInviteEmailRateLimitStore> | undefined;
@@ -76,6 +77,18 @@ export async function sendClaimInviteEmailAfterLead(input: {
   );
   if (owner) {
     return;
+  }
+
+  if (input.lead.role === LeadRole.JobApplicant) {
+    // Fail-open: the institution's own mail below must still go out.
+    try {
+      await sendJobApplicantNotice(input, { emailService: await getEmailService() });
+    } catch (error) {
+      console.warn(
+        "[eduatlas] job applicant notice failed:",
+        error instanceof Error ? error.message : error,
+      );
+    }
   }
 
   const [emailService, claimInviteTokenRepository, mailDeliveryLogRepository, rateLimitStore] =

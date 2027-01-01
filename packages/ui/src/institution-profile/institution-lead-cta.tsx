@@ -32,6 +32,7 @@ export type InstitutionLeadCTAProps = {
 const REQUIRED_FIELD_LABELS = {
   parentName: "Adınız",
   phone: "Telefon",
+  email: "E-posta",
   message: "Mesajınız",
   consentAccepted: "KVKK onayı",
 } as const;
@@ -45,6 +46,9 @@ function getMissingRequiredFields(form: HTMLFormElement): string[] {
   }
   if (!String(data.get("phone") ?? "").trim()) {
     missing.push(REQUIRED_FIELD_LABELS.phone);
+  }
+  if (data.get("requestType") === "job_applicant" && !String(data.get("email") ?? "").trim()) {
+    missing.push(REQUIRED_FIELD_LABELS.email);
   }
   if (!String(data.get("message") ?? "").trim()) {
     missing.push(REQUIRED_FIELD_LABELS.message);
@@ -86,6 +90,7 @@ export function InstitutionLeadCTA({
 }: InstitutionLeadCTAProps) {
   const [state, formAction] = useActionState(action, initialState);
   const [clientMessage, setClientMessage] = useState("");
+  const [isJobApplication, setIsJobApplication] = useState(false);
   const submittedTracked = useRef(false);
   const unlockNotified = useRef(false);
 
@@ -166,11 +171,23 @@ export function InstitutionLeadCTA({
           <fieldset className="ea-profile-lead__field ea-profile-lead__choice">
             <legend className="ea-profile-lead__label">Talep türü</legend>
             <label className="ea-profile-lead__consent">
-              <input type="radio" name="requestType" value="parent" defaultChecked />
+              <input
+                type="radio"
+                name="requestType"
+                value="parent"
+                defaultChecked={!isJobApplication}
+                onChange={() => setIsJobApplication(false)}
+              />
               <span>Bilgi talebi (kayıt, ücret, program)</span>
             </label>
             <label className="ea-profile-lead__consent">
-              <input type="radio" name="requestType" value="job_applicant" />
+              <input
+                type="radio"
+                name="requestType"
+                value="job_applicant"
+                defaultChecked={isJobApplication}
+                onChange={() => setIsJobApplication(true)}
+              />
               <span>İş başvurusu</span>
             </label>
           </fieldset>
@@ -199,6 +216,21 @@ export function InstitutionLeadCTA({
               required
             />
           </div>
+          {isJobApplication ? (
+            <div className="ea-profile-lead__field">
+              <label className="ea-profile-lead__label" htmlFor="profile-lead-email">
+                E-posta
+              </label>
+              <Input
+                id="profile-lead-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="ornek@eposta.com"
+                required
+              />
+            </div>
+          ) : null}
           <div className="ea-profile-lead__field">
             <label className="ea-profile-lead__label" htmlFor="profile-lead-message">
               Mesajınız

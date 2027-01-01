@@ -34,6 +34,11 @@ export async function submitInstitutionLeadAction(
   const consentAccepted = formData.get("consentAccepted") === "true";
   const role =
     formData.get("requestType") === LeadRole.JobApplicant ? LeadRole.JobApplicant : LeadRole.Parent;
+  const email =
+    role === LeadRole.JobApplicant ? String(formData.get("email") ?? "").trim() : undefined;
+  if (email === "") {
+    return leadSubmitFailureState("İş başvurusu için e-posta adresi gerekli.");
+  }
 
   try {
     const [institutionRepository, leadRepository, notificationService] = await Promise.all([
@@ -49,6 +54,7 @@ export async function submitInstitutionLeadAction(
         phone,
         message,
         role,
+        email,
         consentAccepted,
         honeypot,
         clientKey: await readLeadClientKey(),
