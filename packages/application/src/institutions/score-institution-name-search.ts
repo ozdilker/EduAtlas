@@ -65,7 +65,22 @@ export function scoreInstitutionNameSearch(
     score = 100;
   }
 
+  // "yurt" means a dormitory to parents; study-abroad agencies ("yurt dışı") go last.
+  if (isStudyAbroadMatchForDormQuery(foldedQuery, nameFolded)) {
+    score = 50;
+  }
+
   return withQualityAdditives(score, subject);
+}
+
+function isStudyAbroadMatchForDormQuery(foldedQuery: string, nameFolded: string): boolean {
+  const queryWords = foldedQuery.split(" ");
+  return (
+    (queryWords.includes("yurt") || queryWords.includes("yurdu")) &&
+    !queryWords.includes("disi") &&
+    hasWordBoundedPhrase(nameFolded, "yurt disi") &&
+    !nameFolded.split(" ").includes("yurdu")
+  );
 }
 
 function withQualityAdditives(score: number, subject: InstitutionNameSearchSubject): number {
